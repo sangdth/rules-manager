@@ -1,7 +1,7 @@
 import Foundation
 
 /// Errors that can occur in the Rules Manager application
-enum RulesManagerError: LocalizedError {
+enum RulesManagerError: LocalizedError, Equatable {
     case projectNotFound
     case ruleNotFound
     case invalidPath
@@ -10,6 +10,24 @@ enum RulesManagerError: LocalizedError {
     case hashCalculationFailed
     case applicationNotFound
     case duplicateApplication
+    
+    static func == (lhs: RulesManagerError, rhs: RulesManagerError) -> Bool {
+        switch (lhs, rhs) {
+        case (.projectNotFound, .projectNotFound),
+             (.ruleNotFound, .ruleNotFound),
+             (.invalidPath, .invalidPath),
+             (.hashCalculationFailed, .hashCalculationFailed),
+             (.applicationNotFound, .applicationNotFound),
+             (.duplicateApplication, .duplicateApplication):
+            return true
+        case (.fileSystemError(let lhsError), .fileSystemError(let rhsError)):
+            return lhsError.localizedDescription == rhsError.localizedDescription
+        case (.persistenceError(let lhsError), .persistenceError(let rhsError)):
+            return lhsError.localizedDescription == rhsError.localizedDescription
+        default:
+            return false
+        }
+    }
     
     var errorDescription: String? {
         switch self {
