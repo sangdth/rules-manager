@@ -6,6 +6,7 @@ import SwiftUI
 @Observable
 class MainViewModel {
     // MARK: - State
+    var sourcesPath: String?
     var projects: [Project] = []
     var rules: [Rule] = []
     var selectedProject: Project?
@@ -50,8 +51,13 @@ class MainViewModel {
             // Load persisted data
             let trackingData = try await persistenceService.load()
             
-            // Load rules from sources
-            rules = try await rulesService.loadRules()
+            // Restore sources path
+            sourcesPath = trackingData.sourcesPath
+            
+            // Load rules from sources if path is set
+            if sourcesPath != nil {
+                rules = try await rulesService.loadRules()
+            }
             
             // Get projects
             projects = await projectService.getAllProjects()
@@ -196,8 +202,20 @@ class MainViewModel {
         }
     }
     
+    /// Set sources path
+    func setSourcesPath(_ path: String) async {
+        sourcesPath = path
+        await refreshRules()
+        await saveState()
+    }
+    
     /// Refresh rules and detect changes
     func refreshRules() async {
+        guard sourcesPath != nil else {
+            errorMessage = "No sources directory configured"
+            return
+        }
+        
         errorMessage = nil
         
         do {
@@ -282,6 +300,7 @@ class MainViewModel {
         let allApplications = await applicationService.getAllApplications()
         
         let trackingData = TrackingData(
+            sourcesPath: sourcesPath,
             rules: rules,
             projects: projects,
             applications: allApplications

@@ -3,6 +3,7 @@ import SwiftUI
 struct SidebarView: View {
     @Bindable var viewModel: MainViewModel
     @State private var showingAddProject = false
+    @State private var showingSourcesPicker = false
     @State private var newProjectName = ""
     @State private var newProjectPath = ""
     
@@ -24,6 +25,7 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Refresh Rules")
+                .disabled(viewModel.sourcesPath == nil)
                 
                 Button {
                     showingAddProject = true
@@ -36,6 +38,47 @@ struct SidebarView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .background(.ultraThinMaterial)
+            
+            Divider()
+            
+            // Sources Path Section
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Rules Source")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    
+                    Spacer()
+                    
+                    Button {
+                        showingSourcesPicker = true
+                    } label: {
+                        Image(systemName: viewModel.sourcesPath == nil ? "folder.badge.plus" : "folder.badge.gearshape")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(viewModel.sourcesPath == nil ? "Set Sources Directory" : "Change Sources Directory")
+                }
+                
+                if let sourcesPath = viewModel.sourcesPath {
+                    Text(sourcesPath)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                } else {
+                    Text("No sources directory set")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                        .italic()
+                }
+                
+                Text("\(viewModel.rules.count) rules")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+            .background(Color(nsColor: .controlBackgroundColor))
             
             Divider()
             
@@ -62,6 +105,17 @@ struct SidebarView: View {
                 onAdd: { name, path in
                     Task {
                         await viewModel.addProject(name: name, path: path)
+                    }
+                }
+            )
+        }
+        .sheet(isPresented: $showingSourcesPicker) {
+            SourcesPickerSheet(
+                isPresented: $showingSourcesPicker,
+                currentPath: viewModel.sourcesPath,
+                onSelect: { path in
+                    Task {
+                        await viewModel.setSourcesPath(path)
                     }
                 }
             )
