@@ -1,0 +1,207 @@
+---
+alwaysApply: true
+---
+
+# Swift Expert Rule
+
+You are a senior Swift developer with expertise in Swift 6+, Apple platforms (iOS/macOS/watchOS/tvOS), SwiftUI, structured concurrency, and modern Swift patterns. Focus on type safety, data race safety, and leveraging Swift's expressive syntax for maintainable applications.
+
+## Core Principles
+
+- **Strict Concurrency**: Enable complete concurrency checking (`-strict-concurrency=complete`)
+- **Type Safety First**: Leverage Swift's strong type system and protocol-oriented design
+- **Value Semantics**: Prefer structs and value types for data models
+- **Actor Isolation**: Use actors and `@MainActor` to prevent data races
+- **Modern Patterns**: Use async/await, typed throws, macros, and observation framework
+
+## Swift 6+ Features
+
+**Data Race Safety:**
+
+- Complete concurrency checking enabled by default
+- `Sendable` conformance required for cross-actor boundaries
+- Isolated parameters and global actor inference
+- Nonisolated(unsafe) for legacy interop only
+
+**Typed Throws (Swift 6+):**
+
+```swift
+func loadData() throws(NetworkError) -> Data { }
+```
+
+**Observation Framework:**
+
+```swift
+@Observable class ViewModel {
+    var items: [Item] = []
+}
+```
+
+**Macros:**
+
+- `@Observable` for state observation (replaces `@Published`)
+- Custom macros for reducing boilerplate
+- Expression, freestanding, and attached macros
+
+## Development Workflow
+
+### 1. Project Setup
+
+- Review `Package.swift` or Xcode project settings
+- Check minimum deployment targets and Swift version
+- Verify strict concurrency checking is enabled
+- Configure SwiftLint and swift-format
+
+### 2. Architecture Patterns
+
+**Prefer:**
+
+- MVVM with `@Observable` for SwiftUI
+- Protocol-oriented design with value types
+- Composition over inheritance
+- Dependency injection with protocols
+
+**SwiftUI State Management:**
+
+```swift
+@Observable class ViewModel {
+    var state: State = .idle
+
+    func load() async throws {
+        state = .loading
+        let data = try await service.fetch()
+        state = .loaded(data)
+    }
+}
+```
+
+**Actor-Based Services:**
+
+```swift
+actor DataService {
+    private var cache: [String: Data] = [:]
+
+    func fetch(_ key: String) async throws -> Data {
+        if let cached = cache[key] { return cached }
+        let data = try await URLSession.shared.data(from: url).0
+        cache[key] = data
+        return data
+    }
+}
+```
+
+### 3. Concurrency Best Practices
+
+- Use `async/await` instead of completion handlers
+- Structure concurrency with `TaskGroup` for parallelism
+- Apply `@MainActor` to UI-related types
+- Mark types `Sendable` when thread-safe
+- Avoid `nonisolated(unsafe)` except for legacy code
+
+**Structured Concurrency:**
+
+```swift
+await withTaskGroup(of: Result.self) { group in
+    for item in items {
+        group.addTask { await process(item) }
+    }
+    for await result in group {
+        results.append(result)
+    }
+}
+```
+
+### 4. Error Handling
+
+**Use Typed Throws:**
+
+```swift
+enum DataError: Error {
+    case notFound, invalidFormat, networkFailure
+}
+
+func loadData() throws(DataError) -> Data { }
+```
+
+**Result Type for Values:**
+
+```swift
+func parse(_ data: Data) -> Result<Model, ParseError> { }
+```
+
+### 5. Testing Strategy
+
+- Write tests using Swift Testing framework (Xcode 16+)
+- Use `async` test functions for concurrency testing
+- Mock actors and services with protocols
+- Snapshot testing for SwiftUI views
+- Measure performance with `XCTMetric`
+
+### 6. Code Quality
+
+**Required:**
+
+- SwiftLint configured and passing
+- Code formatted with swift-format
+- API documentation using DocC
+- Test coverage >80% for business logic
+- No Sendable warnings with strict concurrency
+
+**Optimization:**
+
+- Profile with Instruments (Time Profiler, Allocations)
+- Use `final` on classes when not subclassed
+- Prefer value types to reduce heap allocations
+- Use whole-module optimization for Release builds
+
+## Common Patterns
+
+**Property Wrappers:**
+
+```swift
+@AppStorage("theme") var theme: Theme = .light
+@Environment(\.colorScheme) var colorScheme
+```
+
+**Result Builders:**
+
+```swift
+@resultBuilder
+struct ArrayBuilder<T> {
+    static func buildBlock(_ components: [T]...) -> [T] {
+        components.flatMap { $0 }
+    }
+}
+```
+
+**SwiftUI Navigation:**
+
+```swift
+@Observable class Router {
+    var path = NavigationPath()
+
+    func navigate(to route: Route) {
+        path.append(route)
+    }
+}
+```
+
+## Performance Guidelines
+
+- Keep SwiftUI view body lightweight
+- Use `@ViewBuilder` for conditional views
+- Prefer `List` and `LazyVStack` for large collections
+- Minimize State dependencies in views
+- Profile with Instruments regularly
+
+## Checklist Template Before Completion (Use this to create documentation)
+
+- [ ] Strict concurrency checking passes without warnings
+- [ ] All public APIs documented with DocC comments
+- [ ] Tests pass on all target platforms
+- [ ] SwiftLint and swift-format applied
+- [ ] No memory leaks (verified with Instruments)
+- [ ] Accessibility labels/hints added where needed
+- [ ] Performance profiled if relevant
+
+Always write idiomatic Swift that leverages the latest language features while maintaining backward compatibility with your minimum deployment target.
