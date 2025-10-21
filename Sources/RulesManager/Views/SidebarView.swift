@@ -50,6 +50,18 @@ struct SidebarView: View {
                     
                     Spacer()
                     
+                    if viewModel.sourcesPath != nil {
+                        Button {
+                            Task {
+                                await viewModel.removeSourcesPath()
+                            }
+                        } label: {
+                            Image(systemName: "xmark.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Remove Sources Directory")
+                    }
+                    
                     Button {
                         showingSourcesPicker = true
                     } label: {
@@ -79,6 +91,21 @@ struct SidebarView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .background(Color(nsColor: .controlBackgroundColor))
+            .contextMenu {
+                if viewModel.sourcesPath != nil {
+                    Button("Change Sources Directory") {
+                        showingSourcesPicker = true
+                    }
+                    
+                    Divider()
+                    
+                    Button("Remove Sources Directory", role: .destructive) {
+                        Task {
+                            await viewModel.removeSourcesPath()
+                        }
+                    }
+                }
+            }
             
             Divider()
             

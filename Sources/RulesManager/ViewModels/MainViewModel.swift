@@ -209,6 +209,15 @@ class MainViewModel {
         await saveState()
     }
     
+    /// Remove sources path
+    func removeSourcesPath() async {
+        sourcesPath = nil
+        rules = []
+        hasChanges = false
+        affectedApplications = []
+        await saveState()
+    }
+    
     /// Refresh rules and detect changes
     func refreshRules() async {
         guard sourcesPath != nil else {
