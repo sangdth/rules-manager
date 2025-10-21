@@ -11,6 +11,8 @@ struct ContentView: View {
             content: {
                 if let project = viewModel.selectedProject {
                     ProjectContentView(viewModel: viewModel, project: project)
+                } else if viewModel.sourcesPath != nil {
+                    RulesListView(viewModel: viewModel)
                 } else {
                     EmptySelectionView()
                 }

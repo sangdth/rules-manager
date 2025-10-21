@@ -25,7 +25,8 @@ actor RulesService {
             options: [.skipsHiddenFiles]
         )
         
-        let mdcFiles = contents.filter { $0.pathExtension == "mdc" }
+        // Include both .mdc and .md files
+        let mdcFiles = contents.filter { $0.pathExtension == "mdc" || $0.pathExtension == "md" }
         
         var loadedRules: [Rule] = []
         
