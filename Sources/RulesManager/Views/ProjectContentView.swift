@@ -1,0 +1,46 @@
+import SwiftUI
+
+struct ProjectContentView: View {
+    @Bindable var viewModel: MainViewModel
+    let project: Project
+    
+    var body: some View {
+        VStack(spacing: 0) {
+            // Header
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(project.name)
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                    Text(project.path)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                
+                Spacer()
+            }
+            .padding()
+            .background(.ultraThinMaterial)
+            
+            Divider()
+            
+            // Directory Tree
+            if let tree = viewModel.directoryTree {
+                DirectoryTreeView(
+                    tree: tree,
+                    selectedDirectory: $viewModel.selectedDirectory,
+                    onSelect: { directory in
+                        Task {
+                            await viewModel.selectDirectory(directory)
+                        }
+                    }
+                )
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .navigationTitle("Directory Structure")
+    }
+}
+

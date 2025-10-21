@@ -1,0 +1,297 @@
+import Foundation
+import SwiftUI
+
+/// Main view model for the Rules Manager app
+@MainActor
+@Observable
+class MainViewModel {
+    // MARK: - State
+    var projects: [Project] = []
+    var rules: [Rule] = []
+    var selectedProject: Project?
+    var directoryTree: DirectoryNode?
+    var selectedDirectory: DirectoryNode?
+    var appliedRules: [RuleApplication] = []
+    var affectedApplications: [RuleApplication] = []
+    var hasChanges: Bool = false
+    var isLoading: Bool = false
+    var errorMessage: String?
+    
+    // MARK: - Services
+    private let rulesService: any RulesServiceProtocol
+    private let projectService: any ProjectServiceProtocol
+    private let applicationService: any ApplicationServiceProtocol
+    private let persistenceService: any PersistenceServiceProtocol
+    private let fileSystemService: any FileSystemServiceProtocol
+    
+    // MARK: - Initialization
+    init(
+        rulesService: any RulesServiceProtocol,
+        projectService: any ProjectServiceProtocol,
+        applicationService: any ApplicationServiceProtocol,
+        persistenceService: any PersistenceServiceProtocol,
+        fileSystemService: any FileSystemServiceProtocol
+    ) {
+        self.rulesService = rulesService
+        self.projectService = projectService
+        self.applicationService = applicationService
+        self.persistenceService = persistenceService
+        self.fileSystemService = fileSystemService
+    }
+    
+    // MARK: - Actions
+    
+    /// Load data on app launch
+    func loadData() async {
+        isLoading = true
+        errorMessage = nil
+        
+        do {
+            // Load persisted data
+            let trackingData = try await persistenceService.load()
+            
+            // Load rules from sources
+            rules = try await rulesService.loadRules()
+            
+            // Get projects
+            projects = await projectService.getAllProjects()
+            
+            // If we have persisted projects but service is empty, restore them
+            if projects.isEmpty && !trackingData.projects.isEmpty {
+                for project in trackingData.projects {
+                    do {
+                        _ = try await projectService.addProject(
+                            name: project.name,
+                            path: project.path
+                        )
+                    } catch {
+                        print("Failed to restore project: \(project.name)")
+                    }
+                }
+                projects = await projectService.getAllProjects()
+            }
+            
+            isLoading = false
+        } catch {
+            errorMessage = error.localizedDescription
+            isLoading = false
+        }
+    }
+    
+    /// Add a new project
+    func addProject(name: String, path: String) async {
+        errorMessage = nil
+        
+        do {
+            let project = try await projectService.addProject(name: name, path: path)
+            projects = await projectService.getAllProjects()
+            
+            // Save state
+            await saveState()
+            
+            // Auto-select the new project
+            selectedProject = project
+            await selectProject(project)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    /// Remove a project
+    func removeProject(_ project: Project) async {
+        errorMessage = nil
+        
+        do {
+            try await projectService.removeProject(id: project.id)
+            projects = await projectService.getAllProjects()
+            
+            if selectedProject?.id == project.id {
+                selectedProject = nil
+                directoryTree = nil
+                selectedDirectory = nil
+            }
+            
+            await saveState()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    /// Select a project and load its directory tree
+    func selectProject(_ project: Project) async {
+        selectedProject = project
+        errorMessage = nil
+        isLoading = true
+        
+        do {
+            directoryTree = try await projectService.indexDirectory(at: project.path)
+            isLoading = false
+        } catch {
+            errorMessage = error.localizedDescription
+            isLoading = false
+        }
+    }
+    
+    /// Select a directory
+    func selectDirectory(_ directory: DirectoryNode) async {
+        selectedDirectory = directory
+        
+        // Load applied rules for this directory
+        appliedRules = await applicationService.getApplications(for: directory.path)
+    }
+    
+    /// Apply rules to the selected directory
+    func applyRulesToDirectory(_ rulesToApply: [Rule]) async {
+        guard let project = selectedProject,
+              let directory = selectedDirectory else {
+            errorMessage = "No directory selected"
+            return
+        }
+        
+        errorMessage = nil
+        
+        for rule in rulesToApply {
+            do {
+                // Apply rule
+                _ = try await applicationService.applyRule(
+                    projectId: project.id,
+                    directoryPath: directory.path,
+                    ruleName: rule.name,
+                    contentHash: rule.contentHash
+                )
+                
+                // Copy rule file to .cursor/rules
+                let destPath = directory.path + "/.cursor/rules"
+                try await fileSystemService.copyRuleToDirectory(
+                    rule: rule,
+                    destination: destPath
+                )
+            } catch {
+                errorMessage = "Failed to apply \(rule.name): \(error.localizedDescription)"
+                return
+            }
+        }
+        
+        // Refresh applied rules
+        appliedRules = await applicationService.getApplications(for: directory.path)
+        
+        await saveState()
+    }
+    
+    /// Remove a rule application
+    func removeRuleApplication(_ application: RuleApplication) async {
+        errorMessage = nil
+        
+        do {
+            try await applicationService.removeApplication(id: application.id)
+            
+            // Refresh applied rules
+            if let directory = selectedDirectory {
+                appliedRules = await applicationService.getApplications(for: directory.path)
+            }
+            
+            await saveState()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    /// Refresh rules and detect changes
+    func refreshRules() async {
+        errorMessage = nil
+        
+        do {
+            rules = try await rulesService.loadRules()
+            await detectChanges()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    /// Detect changes in rules
+    func detectChanges() async {
+        do {
+            let changes = try await rulesService.detectChanges()
+            
+            if changes.isEmpty {
+                hasChanges = false
+                affectedApplications = []
+            } else {
+                // Find all affected applications
+                var affected: [RuleApplication] = []
+                for changedRule in changes {
+                    let apps = await applicationService.findAffectedApplications(
+                        ruleName: changedRule.name
+                    )
+                    affected.append(contentsOf: apps)
+                }
+                
+                affectedApplications = affected
+                hasChanges = !affected.isEmpty
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+    
+    /// Update all affected applications
+    func updateAllAffected() async {
+        guard !affectedApplications.isEmpty else { return }
+        
+        errorMessage = nil
+        isLoading = true
+        
+        // Group applications by rule name
+        let grouped = Dictionary(grouping: affectedApplications, by: { $0.ruleName })
+        
+        for (ruleName, apps) in grouped {
+            guard let rule = await rulesService.getRule(named: ruleName) else {
+                continue
+            }
+            
+            do {
+                // Update application records
+                try await applicationService.updateApplications(apps, newHash: rule.contentHash)
+                
+                // Copy updated rules to directories
+                for app in apps {
+                    let destPath = app.directoryPath + "/.cursor/rules"
+                    try await fileSystemService.copyRuleToDirectory(
+                        rule: rule,
+                        destination: destPath
+                    )
+                }
+            } catch {
+                errorMessage = "Failed to update \(ruleName): \(error.localizedDescription)"
+                isLoading = false
+                return
+            }
+        }
+        
+        // Clear affected applications
+        affectedApplications = []
+        hasChanges = false
+        isLoading = false
+        
+        await saveState()
+    }
+    
+    // MARK: - Private Methods
+    
+    private func saveState() async {
+        let allApplications = await applicationService.getAllApplications()
+        
+        let trackingData = TrackingData(
+            rules: rules,
+            projects: projects,
+            applications: allApplications
+        )
+        
+        do {
+            try await persistenceService.save(trackingData)
+        } catch {
+            print("Failed to save state: \(error)")
+        }
+    }
+}
+
