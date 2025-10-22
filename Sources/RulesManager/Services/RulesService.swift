@@ -3,16 +3,14 @@ import Foundation
 /// Service for managing rules from sources directory
 actor RulesService {
     private var rules: [String: Rule] = [:]  // Dictionary for fast lookup by name
-    private let sourcesPath: String
     private let fileSystemService: FileSystemService
     
-    init(sourcesPath: String, fileSystemService: FileSystemService) {
-        self.sourcesPath = sourcesPath
+    init(fileSystemService: FileSystemService) {
         self.fileSystemService = fileSystemService
     }
     
     /// Scan sources directory for .mdc files (no parsing, just track)
-    func loadRules() async throws -> [Rule] {
+    func loadRules(from sourcesPath: String) async throws -> [Rule] {
         let url = URL(fileURLWithPath: sourcesPath)
         
         guard FileManager.default.fileExists(atPath: sourcesPath) else {
@@ -62,12 +60,12 @@ actor RulesService {
     }
     
     /// Detect which rules have changed
-    func detectChanges() async throws -> [Rule] {
+    func detectChanges(in sourcesPath: String) async throws -> [Rule] {
         // Store old hashes
         let oldRules = rules
         
         // Load current state
-        let currentRules = try await loadRules()
+        let currentRules = try await loadRules(from: sourcesPath)
         var changedRules: [Rule] = []
         
         for currentRule in currentRules {

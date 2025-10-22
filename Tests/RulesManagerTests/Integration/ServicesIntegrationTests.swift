@@ -37,7 +37,6 @@ struct ServicesIntegrationTests {
         // Initialize services
         let fileSystemService = FileSystemService()
         let rulesService = RulesService(
-            sourcesPath: tempSources.path,
             fileSystemService: fileSystemService
         )
         let projectService = ProjectService()
@@ -45,7 +44,7 @@ struct ServicesIntegrationTests {
         let persistenceService = PersistenceService(fileURL: tempData)
         
         // Load rules
-        let rules = try await rulesService.loadRules()
+        let rules = try await rulesService.loadRules(from: tempSources.path)
         #expect(rules.count == 1)
         let rule = rules[0]
         
@@ -83,7 +82,7 @@ struct ServicesIntegrationTests {
         try "Modified rule content".write(to: ruleFile, atomically: true, encoding: .utf8)
         
         // Detect changes
-        let changes = try await rulesService.detectChanges()
+        let changes = try await rulesService.detectChanges(in: tempSources.path)
         #expect(changes.count == 1)
         let newHash = changes[0].contentHash
         
@@ -102,7 +101,7 @@ struct ServicesIntegrationTests {
         #expect(updatedContent == "Modified rule content")
         
         // Save final state
-        trackingData.rules = try await rulesService.loadRules()
+        trackingData.rules = try await rulesService.loadRules(from: tempSources.path)
         trackingData.applications = await applicationService.getAllApplications()
         try await persistenceService.save(trackingData)
         

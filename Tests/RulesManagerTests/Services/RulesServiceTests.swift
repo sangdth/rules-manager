@@ -13,11 +13,10 @@ struct RulesServiceTests {
             subdirectory: "Fixtures"
         )!.path
         let service = RulesService(
-            sourcesPath: sourcesPath,
             fileSystemService: FileSystemService()
         )
         
-        let rules = try await service.loadRules()
+        let rules = try await service.loadRules(from: sourcesPath)
         
         #expect(rules.count == 2)
         #expect(rules.contains { $0.name == "rule1" })
@@ -35,10 +34,9 @@ struct RulesServiceTests {
             subdirectory: "Fixtures"
         )!.path
         let service = RulesService(
-            sourcesPath: sourcesPath,
             fileSystemService: FileSystemService()
         )
-        _ = try await service.loadRules()
+        _ = try await service.loadRules(from: sourcesPath)
         
         let rule = await service.getRule(named: "rule1")
         #expect(rule != nil)
@@ -56,10 +54,9 @@ struct RulesServiceTests {
             subdirectory: "Fixtures"
         )!.path
         let service = RulesService(
-            sourcesPath: sourcesPath,
             fileSystemService: FileSystemService()
         )
-        let rules = try await service.loadRules()
+        let rules = try await service.loadRules(from: sourcesPath)
         let rule = rules.first!
         
         let hash = try await service.calculateHash(for: rule)
@@ -82,16 +79,15 @@ struct RulesServiceTests {
         try "Initial content".write(to: ruleFile, atomically: true, encoding: .utf8)
         
         let service = RulesService(
-            sourcesPath: tempDir.path,
             fileSystemService: FileSystemService()
         )
-        let initialRules = try await service.loadRules()
+        let initialRules = try await service.loadRules(from: tempDir.path)
         let initialHash = initialRules[0].contentHash
         
         // Modify the rule file
         try "Modified content".write(to: ruleFile, atomically: true, encoding: .utf8)
         
-        let changes = try await service.detectChanges()
+        let changes = try await service.detectChanges(in: tempDir.path)
         
         #expect(changes.count == 1)
         #expect(changes[0].name == "test-rule")

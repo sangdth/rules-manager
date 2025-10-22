@@ -50,7 +50,6 @@ struct ContentView: View {
 #Preview {
     let fileSystemService = FileSystemService()
     let rulesService = RulesService(
-        sourcesPath: "/tmp/sources",
         fileSystemService: fileSystemService
     )
     let vm = MainViewModel(
@@ -61,6 +60,6 @@ struct ContentView: View {
         fileSystemService: fileSystemService
     )
     
-    return ContentView(viewModel: vm)
+    ContentView(viewModel: vm)
 }
 

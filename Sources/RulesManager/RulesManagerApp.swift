@@ -5,13 +5,9 @@ struct RulesManagerApp: App {
     @State private var viewModel: MainViewModel
     
     init() {
-        // Determine sources path (default to ./sources in current directory)
-        let sourcesPath = FileManager.default.currentDirectoryPath + "/sources"
-        
         // Initialize services
         let fileSystemService = FileSystemService()
         let rulesService = RulesService(
-            sourcesPath: sourcesPath,
             fileSystemService: fileSystemService
         )
         let projectService = ProjectService()

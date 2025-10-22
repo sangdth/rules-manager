@@ -54,8 +54,8 @@ class MainViewModel {
             sourcesPath = trackingData.sourcesPath
             
             // Load rules from sources if path is set
-            if sourcesPath != nil {
-                rules = try await rulesService.loadRules()
+            if let path = sourcesPath {
+                rules = try await rulesService.loadRules(from: path)
             }
             
             // Get projects
@@ -227,7 +227,7 @@ class MainViewModel {
     
     /// Refresh rules and detect changes
     func refreshRules() async {
-        guard sourcesPath != nil else {
+        guard let path = sourcesPath else {
             errorMessage = "No sources directory configured"
             return
         }
@@ -235,7 +235,7 @@ class MainViewModel {
         errorMessage = nil
         
         do {
-            rules = try await rulesService.loadRules()
+            rules = try await rulesService.loadRules(from: path)
             await detectChanges()
         } catch {
             errorMessage = error.localizedDescription
@@ -244,8 +244,12 @@ class MainViewModel {
     
     /// Detect changes in rules
     func detectChanges() async {
+        guard let path = sourcesPath else {
+            return
+        }
+        
         do {
-            let changes = try await rulesService.detectChanges()
+            let changes = try await rulesService.detectChanges(in: path)
             
             if changes.isEmpty {
                 hasChanges = false

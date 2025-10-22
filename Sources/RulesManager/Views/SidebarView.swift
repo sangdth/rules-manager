@@ -176,10 +176,9 @@ struct ProjectRowView: View {
 #Preview {
     let fileSystemService = FileSystemService()
     let rulesService = RulesService(
-        sourcesPath: "/tmp/sources",
         fileSystemService: fileSystemService
     )
-    var vm = MainViewModel(
+    let vm = MainViewModel(
         rulesService: rulesService,
         projectService: ProjectService(),
         applicationService: ApplicationService(),
@@ -187,6 +186,6 @@ struct ProjectRowView: View {
         fileSystemService: fileSystemService
     )
     
-    return SidebarView(viewModel: vm)
+    SidebarView(viewModel: vm)
 }
 

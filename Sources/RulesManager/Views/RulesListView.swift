@@ -112,27 +112,30 @@ struct RuleRowView: View {
 }
 
 #Preview {
-    let fileSystemService = FileSystemService()
-    let rulesService = RulesService(
-        sourcesPath: "/tmp/sources",
-        fileSystemService: fileSystemService
-    )
-    let vm = MainViewModel(
-        rulesService: rulesService,
-        projectService: ProjectService(),
-        applicationService: ApplicationService(),
-        persistenceService: PersistenceService(),
-        fileSystemService: fileSystemService
-    )
+    @Previewable @State var vm = {
+        let fileSystemService = FileSystemService()
+        let rulesService = RulesService(
+            fileSystemService: fileSystemService
+        )
+        let viewModel = MainViewModel(
+            rulesService: rulesService,
+            projectService: ProjectService(),
+            applicationService: ApplicationService(),
+            persistenceService: PersistenceService(),
+            fileSystemService: fileSystemService
+        )
+        
+        // Mock some rules
+        viewModel.rules = [
+            Rule(id: UUID(), name: "typescript-rules", path: "/sources/typescript-rules.mdc", contentHash: "abc123", lastModified: Date().addingTimeInterval(-3600)),
+            Rule(id: UUID(), name: "swift-rules", path: "/sources/swift-rules.mdc", contentHash: "def456", lastModified: Date().addingTimeInterval(-7200)),
+            Rule(id: UUID(), name: "readme", path: "/sources/readme.md", contentHash: "ghi789", lastModified: Date()),
+        ]
+        
+        return viewModel
+    }()
     
-    // Mock some rules
-    vm.rules = [
-        Rule(id: UUID(), name: "typescript-rules", path: "/sources/typescript-rules.mdc", contentHash: "abc123", lastModified: Date().addingTimeInterval(-3600)),
-        Rule(id: UUID(), name: "swift-rules", path: "/sources/swift-rules.mdc", contentHash: "def456", lastModified: Date().addingTimeInterval(-7200)),
-        Rule(id: UUID(), name: "readme", path: "/sources/readme.md", contentHash: "ghi789", lastModified: Date()),
-    ]
-    
-    return RulesListView(viewModel: vm)
+    RulesListView(viewModel: vm)
         .frame(width: 400, height: 600)
 }
 
