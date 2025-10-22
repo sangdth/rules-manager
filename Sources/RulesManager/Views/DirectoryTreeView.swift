@@ -31,39 +31,46 @@ struct DirectoryNodeRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             // Current node
-            Button {
-                if node.isDirectory {
-                    if !node.children.isEmpty {
-                        isExpanded.toggle()
-                    }
-                    onSelect(node)
-                    selectedDirectory = node
-                }
-            } label: {
-                HStack(spacing: 6) {
+            HStack(spacing: 0) {
+                // Chevron button for expand/collapse
+                Button {
+                    isExpanded.toggle()
+                } label: {
                     Image(systemName: node.isDirectory ? 
                           (isExpanded ? "chevron.down" : "chevron.right") : "doc")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .frame(width: 12)
-                        .opacity(node.children.isEmpty ? 0 : 1)
-                    
-                    Image(systemName: node.isDirectory ? "folder.fill" : "doc.fill")
-                        .foregroundStyle(node.isDirectory ? .blue : .secondary)
-                    
-                    Text(node.name)
-                        .font(.body)
+                        .frame(width: 20, height: 20)
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    selectedDirectory?.id == node.id ?
-                    Color.accentColor.opacity(0.2) : Color.clear
-                )
-                .cornerRadius(6)
+                .buttonStyle(.plain)
+                .opacity(node.children.isEmpty ? 0 : 1)
+                .disabled(node.children.isEmpty)
+                
+                // Selection button (folder/file row)
+                Button {
+                    if node.isDirectory {
+                        onSelect(node)
+                        selectedDirectory = node
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: node.isDirectory ? "folder.fill" : "doc.fill")
+                            .foregroundStyle(node.isDirectory ? .blue : .secondary)
+                        
+                        Text(node.name)
+                            .font(.body)
+                    }
+                    .padding(.vertical, 4)
+                    .padding(.horizontal, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        selectedDirectory?.id == node.id ?
+                        Color.accentColor.opacity(0.2) : Color.clear
+                    )
+                    .cornerRadius(6)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
             .padding(.leading, CGFloat(level * 20))
             
             // Children

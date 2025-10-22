@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: TDD Implementation of Rules Manager
-- **Status**: MVP Complete! (Phases 0-7)
-- **Started**: October 21, 2025
-- **Current Phase**: Phase 7 Complete - Functional macOS App Ready
+- **Active Task**: UI Enhancements - Directory Selection & Multi-Rule Application
+- **Status**: Complete
+- **Started**: October 22, 2025
+- **Previous Phase**: Phase 7 Complete - Functional macOS App Ready
 
 ## Project Overview
 
@@ -69,6 +69,35 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 8. ⏳ **Phase 7**: UI Components (SwiftUI)
 9. ⏳ **Phase 8**: E2E Testing
 10. ⏳ **Phase 9**: Final Quality Checks
+
+## Recent Work Completed
+
+### UI Enhancement (October 22, 2025)
+
+**Changes Made:**
+
+1. **DirectoryTreeView**: Separated chevron expand/collapse from directory selection
+   - Chevron button now only toggles tree expansion
+   - Clicking folder row selects the directory without collapsing
+   - Improved UX: separate concerns for navigation vs selection
+
+2. **RulesPanelView**: Added multi-select functionality for rules
+   - Checkboxes on each available rule for selection
+   - "Apply Selected" button with rule count display
+   - "Clear" button to deselect all rules
+   - Selection clears automatically after successful application
+
+3. **Multi-Rule Application**: Users can now:
+   - Click checkboxes to select multiple rules
+   - Apply all selected rules at once
+   - See visual feedback (checkmark icons) on selected rules
+
+**Files Modified:**
+
+- `Sources/RulesManager/Views/DirectoryTreeView.swift`
+- `Sources/RulesManager/Views/RulesPanelView.swift`
+
+**Build Status:** ✅ All type checks pass
 
 ## Recent Clarifications
 

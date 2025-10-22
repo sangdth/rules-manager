@@ -3,6 +3,7 @@ import SwiftUI
 struct RulesPanelView: View {
     @Bindable var viewModel: MainViewModel
     let directory: DirectoryNode
+    @State private var selectedRules: Set<Rule.ID> = []
     
     var body: some View {
         VStack(spacing: 0) {
@@ -66,15 +67,51 @@ struct RulesPanelView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        List(viewModel.rules) { rule in
-                            AvailableRuleRowView(rule: rule)
+                        VStack(spacing: 0) {
+                            List(viewModel.rules) { rule in
+                                AvailableRuleRowView(
+                                    rule: rule,
+                                    isSelected: selectedRules.contains(rule.id)
+                                )
                                 .onTapGesture {
-                                    Task {
-                                        await viewModel.applyRulesToDirectory([rule])
+                                    if selectedRules.contains(rule.id) {
+                                        selectedRules.remove(rule.id)
+                                    } else {
+                                        selectedRules.insert(rule.id)
                                     }
                                 }
+                            }
+                            .listStyle(.plain)
+                            
+                            // Apply Selected button
+                            if !selectedRules.isEmpty {
+                                Divider()
+                                
+                                HStack {
+                                    Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                    
+                                    Spacer()
+                                    
+                                    Button("Clear") {
+                                        selectedRules.removeAll()
+                                    }
+                                    .buttonStyle(.bordered)
+                                    
+                                    Button("Apply Selected") {
+                                        Task {
+                                            let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
+                                            await viewModel.applyRulesToDirectory(rulesToApply)
+                                            selectedRules.removeAll()
+                                        }
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                }
+                                .padding()
+                                .background(.ultraThinMaterial)
+                            }
                         }
-                        .listStyle(.plain)
                     }
                 }
             }
@@ -106,9 +143,14 @@ struct AppliedRuleRowView: View {
 
 struct AvailableRuleRowView: View {
     let rule: Rule
+    let isSelected: Bool
     
     var body: some View {
         HStack {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isSelected ? .blue : .secondary)
+                .imageScale(.large)
+            
             Image(systemName: "doc.text")
                 .foregroundStyle(.blue)
             
@@ -121,11 +163,9 @@ struct AvailableRuleRowView: View {
             }
             
             Spacer()
-            
-            Image(systemName: "plus.circle")
-                .foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }
 
