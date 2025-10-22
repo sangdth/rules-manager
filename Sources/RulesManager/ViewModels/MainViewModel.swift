@@ -506,6 +506,71 @@ class MainViewModel {
         await saveState()
     }
     
+    /// Sync all tracked rule applications across all projects
+    func syncAllTrackedRules() async {
+        errorMessage = nil
+        isLoading = true
+        
+        // Get all applications across all projects
+        let allApplications = await applicationService.getAllApplications()
+        
+        guard !allApplications.isEmpty else {
+            isLoading = false
+            return
+        }
+        
+        // Group by rule name for efficient lookup
+        let appsByRule = Dictionary(grouping: allApplications, by: { $0.ruleName })
+        
+        var syncedCount = 0
+        var skippedCount = 0
+        
+        for (ruleName, apps) in appsByRule {
+            // Find the current rule in sources
+            guard let rule = await rulesService.getRule(named: ruleName) else {
+                // Rule no longer exists in sources, skip it
+                skippedCount += apps.count
+                continue
+            }
+            
+            do {
+                // Update all applications for this rule
+                try await applicationService.updateApplications(apps, newHash: rule.contentHash)
+                
+                // Copy updated rule to each directory
+                for app in apps {
+                    // Find project to get IDE config
+                    guard let project = projects.first(where: { $0.id == app.projectId }) else {
+                        continue
+                    }
+                    
+                    let destPath = app.directoryPath + "/" + project.ideConfig.rulesFolder
+                    try await fileSystemService.copyRuleToDirectory(
+                        rule: rule,
+                        destination: destPath
+                    )
+                    syncedCount += 1
+                }
+            } catch {
+                errorMessage = "Failed to sync \(ruleName): \(error.localizedDescription)"
+                isLoading = false
+                return
+            }
+        }
+        
+        isLoading = false
+        
+        // Refresh current project if one is selected
+        if let currentProject = selectedProject {
+            await selectProject(currentProject)
+        }
+        
+        await saveState()
+        
+        // Optional: Show success message or log
+        print("Synced \(syncedCount) applications, skipped \(skippedCount)")
+    }
+    
     // MARK: - Private Methods
     
     /// Inject detected rules into directory tree

@@ -4,6 +4,7 @@ struct RulesPanelView: View {
     @Bindable var viewModel: MainViewModel
     @State private var selectedRules: Set<Rule.ID> = []
     @State private var initialRules: Set<Rule.ID> = []
+    @State private var showingSyncConfirmation = false
     
     var hasChanges: Bool {
         selectedRules != initialRules
@@ -33,6 +34,14 @@ struct RulesPanelView: View {
                     }
                 }
                 Spacer()
+                
+                Button("Sync All") {
+                    showingSyncConfirmation = true
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.green)
+                .disabled(viewModel.rules.isEmpty)
+                .pointingHandCursor()
             }
             .padding(.horizontal)
             .padding(.vertical, 4)
@@ -128,6 +137,20 @@ struct RulesPanelView: View {
                     }
                 }
             }
+        }
+        .confirmationDialog(
+            "Sync All Rules",
+            isPresented: $showingSyncConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button("Sync All Projects") {
+                Task {
+                    await viewModel.syncAllTrackedRules()
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This will override all tracked rules in all projects with the current versions from your sources directory.")
         }
     }
     

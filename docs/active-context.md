@@ -2,11 +2,11 @@
 
 ## Current Focus
 
-- **Active Task**: Tab View with JSON State Display
+- **Active Task**: Sync All Feature
 - **Status**: Complete
 - **Started**: October 22, 2025
 - **Completed**: October 22, 2025
-- **Previous Phase**: Cursor Feedback Improvements
+- **Previous Phase**: Tab View with JSON State Display
 
 ## Project Overview
 
@@ -75,6 +75,69 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### Sync All Feature (October 22, 2025)
+
+**Features Implemented:**
+
+1. **Sync All Button**:
+   - Added green "Sync All" button next to "Available Rules" header in right panel
+   - Uses `.borderedProminent` style with green tint for visibility
+   - Disabled when no source rules available
+   - Shows pointing hand cursor on hover
+
+2. **Confirmation Dialog**:
+   - Shows confirmation before syncing all tracked rules
+   - Clear message: "This will override all tracked rules in all projects with the current versions from your sources directory"
+   - Two options: "Sync All Projects" or "Cancel"
+   - Uses native macOS confirmation dialog style
+
+3. **Sync All Functionality**:
+   - Force-updates ALL tracked rule applications across ALL projects
+   - Updates regardless of whether content has changed (force sync)
+   - Skips applications whose source rules no longer exist
+   - Updates tracking records with new hashes and timestamps
+   - Copies updated rule files to each directory using IDE configuration
+   - Shows loading indicator during sync operation
+   - Refreshes currently selected project tree after completion
+   - Logs sync statistics (synced count, skipped count)
+
+**Changes Made:**
+
+1. **MainViewModel Enhancement**:
+   - Added `syncAllTrackedRules()` async method
+   - Gets all applications across all projects using `getAllApplications()`
+   - Groups applications by rule name for efficient processing
+   - For each rule: updates tracking and copies file to all application directories
+   - Handles missing source rules by skipping (keeps tracking record)
+   - Error handling stops at first failure with clear error message
+   - Refreshes current project view after sync
+   - Persists updated state to disk
+
+2. **RulesPanelView Update**:
+   - Added `showingSyncConfirmation` state variable
+   - Positioned "Sync All" button in header next to rule count
+   - Button disabled when `viewModel.rules.isEmpty`
+   - Added `.confirmationDialog` modifier with descriptive message
+   - Confirmation triggers `viewModel.syncAllTrackedRules()` in Task
+
+**Files Modified:**
+
+- `Sources/RulesManager/ViewModels/MainViewModel.swift` - Added syncAllTrackedRules() method
+- `Sources/RulesManager/Views/RulesPanelView.swift` - Added Sync All button and confirmation dialog
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Ready for manual testing
+
+**User Experience Improvements:**
+
+- Quick one-click sync of all tracked rules across all projects
+- Confirmation prevents accidental mass updates
+- Clear messaging about what will happen
+- Visible green button draws attention to sync capability
+- Loading indicator provides feedback during operation
+- Graceful handling of missing source rules
+- Automatic refresh of UI after sync
 
 ### Tab View with JSON State Display (October 22, 2025)
 
