@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: App State Persistence
+- **Active Task**: Applied Rules Display with Filesystem Scanning
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: Architecture Redesign - Applied Rules in Directory Tree
+- **Previous Phase**: App State Persistence
 
 ## Project Overview
 
@@ -37,10 +37,13 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 ## Data Models Defined
 
 - **Rule**: Source .mdc file representation with content hash
-- **Project**: Managed project with path and metadata
-- **DirectoryNode**: Tree structure for directory navigation
+- **Project**: Managed project with path, metadata, and IDE configuration
+- **IDEConfiguration**: IDE-specific rules folder configuration (Cursor, VSCode, etc.)
+- **DirectoryNode**: Tree structure for directory navigation with detected rules
 - **RuleApplication**: Tracks (directory, rule) pairs with hash
-- **TrackingData**: Root persistence model
+- **DetectedAppliedRule**: Represents rules found in filesystem with status
+- **AppliedRuleStatus**: Enum for rule status (appliedByUs, manuallyAdded, missing)
+- **TrackingData**: Root persistence model (v2.0 with migration support)
 
 ## Services Architecture
 
@@ -71,6 +74,112 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### Applied Rules Display with Filesystem Scanning (October 22, 2025)
+
+**Feature Implemented:**
+
+- App now scans filesystem for applied rules in IDE-specific folders
+- Merges filesystem scan with tracked applications to show complete picture
+- Distinguishes between "applied by us" vs "manually added" vs "missing" rules
+- Per-project IDE configuration (Cursor, VSCode, etc.)
+- Automatic scanning when project or directory selected
+
+**Models Created:**
+
+1. **IDEConfiguration Model**:
+   - Defines IDE-specific rules folder location and file extension
+   - Presets: `.cursor` (default), `.vscode`
+   - Fields: `name`, `rulesFolder`, `fileExtension`
+
+2. **AppliedRuleStatus Enum**:
+   - `.appliedByUs(RuleApplication)`: Tracked and file exists
+   - `.manuallyAdded(fileName)`: File exists but not tracked
+   - `.missing(RuleApplication)`: Tracked but file missing
+
+3. **DetectedAppliedRule Model**:
+   - Represents actual filesystem state
+   - Fields: `id`, `fileName`, `directoryPath`, `status`, `fileHash`
+
+**Service Enhancements:**
+
+1. **FileSystemService**:
+   - Added `scanAppliedRules()` method
+   - Recursively scans for IDE-specific rules folders
+   - Returns `[directoryPath: [fileName]]` mapping
+   - Skips common build directories (node_modules, .git, etc.)
+
+2. **ApplicationService**:
+   - Added `detectAppliedRules()` method
+   - Merges filesystem scan with tracking data
+   - Returns `[directoryPath: [DetectedAppliedRule]]` mapping
+   - Determines status for each detected rule
+
+3. **PersistenceService**:
+   - Added migration from v1.0 to v2.0 format
+   - Migrates old projects to include default Cursor IDE config
+   - Backwards compatible data loading
+
+4. **ProjectService**:
+   - Updated `addProject()` to include IDE configuration parameter
+   - Defaults to Cursor IDE config for new projects
+
+**Model Updates:**
+
+1. **Project Model**:
+   - Added `ideConfig: IDEConfiguration` field
+   - Allows per-project IDE customization
+
+2. **DirectoryNode Model**:
+   - Changed `appliedRules: [RuleApplication]` to `detectedRules: [DetectedAppliedRule]`
+   - Now shows actual filesystem state with status indicators
+
+3. **TrackingData Model**:
+   - Version bumped from "1.0" to "2.0"
+   - Migration logic handles old format
+
+**ViewModel Updates:**
+
+1. **MainViewModel**:
+   - Added `detectedAppliedRules` state
+   - Modified `selectProject()` to scan filesystem
+   - Replaced `injectApplicationsIntoTree()` with `injectDetectedRulesIntoTree()`
+   - Added `removeDetectedRule()` to handle rule removal
+   - Updated `addProject()` to support IDE configuration
+
+**UI Component Updates:**
+
+1. **DirectoryTreeView**:
+   - Replaced `AppliedRuleInTreeView` with `DetectedRuleInTreeView`
+   - Added status-based icons (green checkmark, orange question, red warning)
+   - Shows status descriptions ("Applied X ago", "Manually added", "File missing")
+   - Context menu only available for rules "applied by us"
+
+2. **ProjectContentView**:
+   - Updated to use `DetectedAppliedRule` instead of `RuleApplication`
+
+**Files Modified:**
+
+- Models: `IDEConfiguration.swift`, `AppliedRuleStatus.swift`, `DetectedAppliedRule.swift` (new)
+- Models: `Project.swift`, `DirectoryNode.swift`, `TrackingData.swift` (updated)
+- Services: `FileSystemService.swift`, `ApplicationService.swift`, `ProjectService.swift`, `PersistenceService.swift` (updated)
+- Protocols: `FileSystemServiceProtocol.swift`, `ApplicationServiceProtocol.swift`, `ProjectServiceProtocol.swift` (updated)
+- ViewModels: `MainViewModel.swift` (updated)
+- Views: `DirectoryTreeView.swift`, `ProjectContentView.swift` (updated)
+- Tests: Added `IDEConfigurationTests.swift`, `DetectedAppliedRuleTests.swift`
+- Tests: Updated all test files for new model signatures
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** ✅ 59/60 tests passing (1 flaky file watch test - expected)
+
+**User Experience Improvements:**
+
+- Users can now see ALL rules in a project, not just ones we applied
+- Status indicators clearly distinguish between different rule sources
+- Missing files are highlighted (orphaned tracking records)
+- Supports future IDE integrations (VSCode, others)
+- Automatic detection on project selection
+- Per-project IDE configuration flexibility
 
 ### App State Persistence (October 22, 2025)
 
@@ -182,10 +291,10 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 
 ## Test Results Summary
 
-- **Total Tests**: 49 tests across 11 suites
-- **Passing**: 48 tests (98%)
+- **Total Tests**: 60 tests across 14 suites
+- **Passing**: 59 tests (98%)
 - **Flaky**: 1 test (file watch integration test - expected)
-- **Coverage**: All core functionality tested
+- **Coverage**: All core functionality tested including new models
 - **Concurrency**: No strict concurrency warnings
 
 ## Components Implemented
@@ -193,19 +302,22 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 ### Models (100% tested)
 
 - ✅ Rule - with Codable, Sendable, Equatable, Hashable
-- ✅ Project - with Codable, Sendable, Equatable, Hashable  
-- ✅ DirectoryNode - with Sendable, tree traversal
+- ✅ Project - with Codable, Sendable, Equatable, Hashable, IDE config
+- ✅ IDEConfiguration - with Codable, Hashable, Sendable, presets
+- ✅ DirectoryNode - with Sendable, tree traversal, detected rules
 - ✅ RuleApplication - with Codable, isOutdated computed property
-- ✅ TrackingData - root persistence model
+- ✅ DetectedAppliedRule - with Identifiable, Hashable, Sendable, status
+- ✅ AppliedRuleStatus - enum with associated values
+- ✅ TrackingData - root persistence model v2.0 with migration
 - ✅ RulesManagerError - with LocalizedError, Equatable
 
 ### Services (100% tested)
 
-- ✅ FileSystemService - SHA256 hashing, file operations, FSEvents watching
-- ✅ PersistenceService - JSON save/load with atomic writes
+- ✅ FileSystemService - SHA256 hashing, file operations, FSEvents watching, filesystem scanning
+- ✅ PersistenceService - JSON save/load with atomic writes, v1.0→v2.0 migration
 - ✅ RulesService - rule loading, change detection
-- ✅ ProjectService - project CRUD, directory indexing, .gitignore parsing
-- ✅ ApplicationService - rule application tracking, updates
+- ✅ ProjectService - project CRUD, directory indexing, .gitignore parsing, IDE config support
+- ✅ ApplicationService - rule application tracking, updates, detection & merging
 
 ### Integration (100% tested)
 

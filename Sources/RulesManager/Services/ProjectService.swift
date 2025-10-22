@@ -5,7 +5,11 @@ actor ProjectService {
     private var projects: [Project] = []
     
     /// Add new project
-    func addProject(name: String, path: String) async throws -> Project {
+    func addProject(
+        name: String,
+        path: String,
+        ideConfig: IDEConfiguration = .cursor
+    ) async throws -> Project {
         // Validate path exists
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
@@ -17,7 +21,8 @@ actor ProjectService {
             id: UUID(),
             name: name,
             path: path,
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: ideConfig
         )
         
         projects.append(project)
@@ -87,7 +92,7 @@ actor ProjectService {
                 name: name,
                 children: [],
                 isDirectory: false,
-                appliedRules: []
+                detectedRules: []
             )
         }
         
@@ -99,7 +104,7 @@ actor ProjectService {
                 name: name,
                 children: [],
                 isDirectory: true,
-                appliedRules: []
+                detectedRules: []
             )
         }
         
@@ -115,7 +120,7 @@ actor ProjectService {
                 name: name,
                 children: [],
                 isDirectory: true,
-                appliedRules: []
+                detectedRules: []
             )
         }
         
@@ -143,7 +148,7 @@ actor ProjectService {
             name: name,
             children: children.sorted { $0.name < $1.name },
             isDirectory: true,
-            appliedRules: []
+            detectedRules: []
         )
     }
     

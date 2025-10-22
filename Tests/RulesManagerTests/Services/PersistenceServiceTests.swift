@@ -26,7 +26,8 @@ struct PersistenceServiceTests {
                 id: UUID(),
                 name: "Project1",
                 path: "/project",
-                addedDate: Date()
+                addedDate: Date(),
+                ideConfig: .cursor
             )],
             applications: []
         )
@@ -39,7 +40,7 @@ struct PersistenceServiceTests {
         #expect(loaded.rules.count == 1)
         #expect(loaded.rules[0].name == "rule1")
         #expect(loaded.projects.count == 1)
-        #expect(loaded.version == "1.0")
+        #expect(loaded.version == "2.0")
     }
     
     @Test("Load returns empty data when file doesn't exist")

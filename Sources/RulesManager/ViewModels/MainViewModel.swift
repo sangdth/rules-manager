@@ -12,6 +12,7 @@ class MainViewModel {
     var selectedProject: Project?
     var directoryTree: DirectoryNode?
     var selectedDirectory: DirectoryNode?
+    var detectedAppliedRules: [String: [DetectedAppliedRule]] = [:]
     var affectedApplications: [RuleApplication] = []
     var hasChanges: Bool = false
     var isLoading: Bool = false
@@ -67,7 +68,8 @@ class MainViewModel {
                     do {
                         _ = try await projectService.addProject(
                             name: project.name,
-                            path: project.path
+                            path: project.path,
+                            ideConfig: project.ideConfig
                         )
                     } catch {
                         print("Failed to restore project: \(project.name)")
@@ -99,11 +101,19 @@ class MainViewModel {
     }
     
     /// Add a new project
-    func addProject(name: String, path: String) async {
+    func addProject(
+        name: String,
+        path: String,
+        ideConfig: IDEConfiguration = .cursor
+    ) async {
         errorMessage = nil
         
         do {
-            let project = try await projectService.addProject(name: name, path: path)
+            let project = try await projectService.addProject(
+                name: name,
+                path: path,
+                ideConfig: ideConfig
+            )
             projects = await projectService.getAllProjects()
             
             // Save state
@@ -147,14 +157,20 @@ class MainViewModel {
             // Build directory tree
             let baseTree = try await projectService.indexDirectory(at: project.path)
             
-            // Get all applications for this project
-            let projectApplications = await applicationService.getApplications(for: project.id)
+            // Scan filesystem for applied rules
+            let scannedFiles = try await fileSystemService.scanAppliedRules(
+                in: project.path,
+                ideConfig: project.ideConfig
+            )
             
-            // Group applications by directory path
-            let applicationsByPath = Dictionary(grouping: projectApplications, by: { $0.directoryPath })
+            // Detect and merge with tracking
+            detectedAppliedRules = await applicationService.detectAppliedRules(
+                projectId: project.id,
+                scannedFiles: scannedFiles
+            )
             
-            // Inject applications into tree
-            directoryTree = injectApplicationsIntoTree(baseTree, applications: applicationsByPath)
+            // Inject detected rules into tree
+            directoryTree = injectDetectedRulesIntoTree(baseTree, detected: detectedAppliedRules)
             
             isLoading = false
             
@@ -212,11 +228,16 @@ class MainViewModel {
         await saveState()
     }
     
-    /// Remove a rule application
-    func removeRuleApplication(_ application: RuleApplication) async {
+    /// Remove a detected rule
+    func removeDetectedRule(_ detectedRule: DetectedAppliedRule) async {
         guard let project = selectedProject else { return }
         
         errorMessage = nil
+        
+        // Only remove if it was applied by us
+        guard case .appliedByUs(let application) = detectedRule.status else {
+            return
+        }
         
         do {
             try await applicationService.removeApplication(id: application.id)
@@ -337,27 +358,27 @@ class MainViewModel {
     
     // MARK: - Private Methods
     
-    /// Inject applications into directory tree
-    private func injectApplicationsIntoTree(
+    /// Inject detected rules into directory tree
+    private func injectDetectedRulesIntoTree(
         _ node: DirectoryNode,
-        applications: [String: [RuleApplication]]
+        detected: [String: [DetectedAppliedRule]]
     ) -> DirectoryNode {
-        // Get applications for this node's path
-        let nodeApplications = applications[node.path] ?? []
+        // Get detected rules for this node's path
+        let nodeDetectedRules = detected[node.path] ?? []
         
         // Recursively process children
         let updatedChildren = node.children.map { child in
-            injectApplicationsIntoTree(child, applications: applications)
+            injectDetectedRulesIntoTree(child, detected: detected)
         }
         
-        // Create new node with applications
+        // Create new node with detected rules
         return DirectoryNode(
             id: node.id,
             path: node.path,
             name: node.name,
             children: updatedChildren,
             isDirectory: node.isDirectory,
-            appliedRules: nodeApplications
+            detectedRules: nodeDetectedRules
         )
     }
     

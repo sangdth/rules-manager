@@ -82,5 +82,104 @@ actor FileSystemService {
         watcherTask?.cancel()
         watcherTask = nil
     }
+    
+    /// Scan project for applied rules based on IDE configuration
+    /// Returns dictionary mapping directory paths to array of rule file names
+    func scanAppliedRules(
+        in projectPath: String,
+        ideConfig: IDEConfiguration
+    ) async throws -> [String: [String]] {
+        var result: [String: [String]] = [:]
+        
+        let projectURL = URL(fileURLWithPath: projectPath)
+        guard FileManager.default.fileExists(atPath: projectPath) else {
+            throw RulesManagerError.invalidPath
+        }
+        
+        // Recursively scan for IDE rules folders
+        try await scanDirectory(
+            at: projectURL,
+            ideConfig: ideConfig,
+            result: &result
+        )
+        
+        return result
+    }
+    
+    /// Recursively scan directory for IDE-specific rules folders
+    private func scanDirectory(
+        at directoryURL: URL,
+        ideConfig: IDEConfiguration,
+        result: inout [String: [String]]
+    ) async throws {
+        let fileManager = FileManager.default
+        
+        // Check if this directory contains the IDE rules folder
+        let rulesFolder = directoryURL.appendingPathComponent(ideConfig.rulesFolder)
+        if fileManager.fileExists(atPath: rulesFolder.path) {
+            // Scan for rule files in this folder
+            let ruleFiles = try scanRulesFolder(
+                at: rulesFolder,
+                fileExtension: ideConfig.fileExtension
+            )
+            
+            if !ruleFiles.isEmpty {
+                // Store using the parent directory path (not the rules folder itself)
+                result[directoryURL.path] = ruleFiles
+            }
+        }
+        
+        // Get subdirectories
+        guard let contents = try? fileManager.contentsOfDirectory(
+            at: directoryURL,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]
+        ) else {
+            return
+        }
+        
+        // Skip common directories to avoid
+        let skipDirs = ["node_modules", ".git", "build", "dist", ".next", "coverage"]
+        
+        for fileURL in contents {
+            let resourceValues = try fileURL.resourceValues(forKeys: [.isDirectoryKey])
+            guard let isDirectory = resourceValues.isDirectory, isDirectory else {
+                continue
+            }
+            
+            // Skip ignored directories
+            if skipDirs.contains(fileURL.lastPathComponent) {
+                continue
+            }
+            
+            // Skip the IDE rules folders themselves
+            if fileURL.lastPathComponent == ideConfig.rulesFolder.components(separatedBy: "/").last {
+                continue
+            }
+            
+            // Recursively scan subdirectory
+            try await scanDirectory(at: fileURL, ideConfig: ideConfig, result: &result)
+        }
+    }
+    
+    /// Scan rules folder for files with specific extension
+    private func scanRulesFolder(
+        at folderURL: URL,
+        fileExtension: String
+    ) throws -> [String] {
+        let fileManager = FileManager.default
+        
+        guard let contents = try? fileManager.contentsOfDirectory(
+            at: folderURL,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+        
+        return contents
+            .filter { $0.pathExtension == fileExtension.trimmingCharacters(in: ["."]) }
+            .map { $0.lastPathComponent }
+    }
 }
 

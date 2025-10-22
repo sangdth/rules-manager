@@ -7,7 +7,7 @@ struct DirectoryNode: Identifiable, Hashable, Sendable {
     let name: String        // Directory name
     let children: [DirectoryNode]
     let isDirectory: Bool
-    let appliedRules: [RuleApplication]
+    let detectedRules: [DetectedAppliedRule]
     
     // Equatable based on id only
     static func == (lhs: DirectoryNode, rhs: DirectoryNode) -> Bool {

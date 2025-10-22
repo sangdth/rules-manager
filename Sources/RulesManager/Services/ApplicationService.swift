@@ -86,5 +86,77 @@ actor ApplicationService {
     func getAllApplications() async -> [RuleApplication] {
         return applications
     }
+    
+    /// Detect applied rules by merging filesystem scan with tracking data
+    /// Returns dictionary mapping directory paths to detected rules
+    func detectAppliedRules(
+        projectId: UUID,
+        scannedFiles: [String: [String]]
+    ) async -> [String: [DetectedAppliedRule]] {
+        var result: [String: [DetectedAppliedRule]] = [:]
+        
+        // Get all tracked applications for this project
+        let trackedApps = applications.filter { $0.projectId == projectId }
+        
+        // Group tracked applications by directory path
+        let trackedByPath = Dictionary(grouping: trackedApps, by: { $0.directoryPath })
+        
+        // Collect all unique directory paths from both sources
+        var allPaths = Set(scannedFiles.keys)
+        allPaths.formUnion(trackedByPath.keys)
+        
+        for directoryPath in allPaths {
+            var detectedRules: [DetectedAppliedRule] = []
+            
+            let scannedFileNames = scannedFiles[directoryPath] ?? []
+            let trackedApplications = trackedByPath[directoryPath] ?? []
+            
+            // Create sets for easier comparison
+            let scannedSet = Set(scannedFileNames)
+            let trackedDict = Dictionary(
+                uniqueKeysWithValues: trackedApplications.map { ($0.ruleName + ".mdc", $0) }
+            )
+            
+            // Process scanned files
+            for fileName in scannedFileNames {
+                if let trackedApp = trackedDict[fileName] {
+                    // File exists AND we tracked it -> appliedByUs
+                    detectedRules.append(DetectedAppliedRule(
+                        fileName: fileName,
+                        directoryPath: directoryPath,
+                        status: .appliedByUs(trackedApp),
+                        fileHash: nil  // Can be populated if needed
+                    ))
+                } else {
+                    // File exists but NOT tracked -> manuallyAdded
+                    detectedRules.append(DetectedAppliedRule(
+                        fileName: fileName,
+                        directoryPath: directoryPath,
+                        status: .manuallyAdded(fileName: fileName),
+                        fileHash: nil
+                    ))
+                }
+            }
+            
+            // Process tracked applications that don't have corresponding files
+            for (fileName, trackedApp) in trackedDict {
+                if !scannedSet.contains(fileName) {
+                    // Tracked but file missing -> missing
+                    detectedRules.append(DetectedAppliedRule(
+                        fileName: fileName,
+                        directoryPath: directoryPath,
+                        status: .missing(trackedApp),
+                        fileHash: nil
+                    ))
+                }
+            }
+            
+            if !detectedRules.isEmpty {
+                result[directoryPath] = detectedRules
+            }
+        }
+        
+        return result
+    }
 }
 

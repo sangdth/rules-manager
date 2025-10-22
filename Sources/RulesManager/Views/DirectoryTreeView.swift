@@ -4,7 +4,7 @@ struct DirectoryTreeView: View {
     let tree: DirectoryNode
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
-    let onRemoveRule: (RuleApplication) -> Void
+    let onRemoveRule: (DetectedAppliedRule) -> Void
     
     var body: some View {
         ScrollView {
@@ -27,12 +27,12 @@ struct DirectoryNodeRowView: View {
     let level: Int
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
-    let onRemoveRule: (RuleApplication) -> Void
+    let onRemoveRule: (DetectedAppliedRule) -> Void
     
     @State private var isExpanded = true
     
     var hasChildrenOrRules: Bool {
-        !node.children.isEmpty || !node.appliedRules.isEmpty
+        !node.children.isEmpty || !node.detectedRules.isEmpty
     }
     
     var body: some View {
@@ -67,9 +67,9 @@ struct DirectoryNodeRowView: View {
                         Text(node.name)
                             .font(.body)
                         
-                        // Badge showing applied rules count
-                        if !node.appliedRules.isEmpty {
-                            Text("\(node.appliedRules.count)")
+                        // Badge showing detected rules count
+                        if !node.detectedRules.isEmpty {
+                            Text("\(node.detectedRules.count)")
                                 .font(.caption2)
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 6)
@@ -91,11 +91,11 @@ struct DirectoryNodeRowView: View {
             }
             .padding(.leading, CGFloat(level * 20))
             
-            // Applied rules (shown when expanded)
-            if isExpanded && node.isDirectory && !node.appliedRules.isEmpty {
-                ForEach(node.appliedRules) { application in
-                    AppliedRuleInTreeView(
-                        application: application,
+            // Detected rules (shown when expanded)
+            if isExpanded && node.isDirectory && !node.detectedRules.isEmpty {
+                ForEach(node.detectedRules) { detectedRule in
+                    DetectedRuleInTreeView(
+                        rule: detectedRule,
                         level: level + 1,
                         onRemove: onRemoveRule
                     )
@@ -118,23 +118,51 @@ struct DirectoryNodeRowView: View {
     }
 }
 
-struct AppliedRuleInTreeView: View {
-    let application: RuleApplication
+struct DetectedRuleInTreeView: View {
+    let rule: DetectedAppliedRule
     let level: Int
-    let onRemove: (RuleApplication) -> Void
+    let onRemove: (DetectedAppliedRule) -> Void
+    
+    var statusIcon: some View {
+        Group {
+            switch rule.status {
+            case .appliedByUs:
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            case .manuallyAdded:
+                Image(systemName: "questionmark.circle.fill")
+                    .foregroundStyle(.orange)
+            case .missing:
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red)
+            }
+        }
+        .font(.caption)
+    }
+    
+    var statusDescription: String {
+        switch rule.status {
+        case .appliedByUs(let app):
+            let formatter = RelativeDateTimeFormatter()
+            formatter.unitsStyle = .abbreviated
+            return "Applied " + formatter.localizedString(for: app.appliedDate, relativeTo: Date())
+        case .manuallyAdded:
+            return "Manually added"
+        case .missing:
+            return "File missing"
+        }
+    }
     
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.caption)
-                .foregroundStyle(.green)
+            statusIcon
             
             VStack(alignment: .leading, spacing: 2) {
-                Text(application.ruleName)
+                Text(rule.fileName.replacingOccurrences(of: ".mdc", with: ""))
                     .font(.callout)
                     .foregroundStyle(.primary)
                 
-                Text("Applied \(application.appliedDate, style: .relative) ago")
+                Text(statusDescription)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -146,8 +174,10 @@ struct AppliedRuleInTreeView: View {
         .padding(.leading, CGFloat(level * 20))
         .contentShape(Rectangle())
         .contextMenu {
-            Button("Remove", role: .destructive) {
-                onRemove(application)
+            if case .appliedByUs = rule.status {
+                Button("Remove", role: .destructive) {
+                    onRemove(rule)
+                }
             }
         }
     }
@@ -170,15 +200,15 @@ struct AppliedRuleInTreeView: View {
                         name: "components",
                         children: [],
                         isDirectory: true,
-                        appliedRules: []
+                        detectedRules: []
                     )
                 ],
                 isDirectory: true,
-                appliedRules: []
+                detectedRules: []
             )
         ],
         isDirectory: true,
-        appliedRules: []
+        detectedRules: []
     )
     
     DirectoryTreeView(

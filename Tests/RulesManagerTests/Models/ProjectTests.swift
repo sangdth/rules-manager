@@ -10,7 +10,8 @@ struct ProjectTests {
             id: UUID(),
             name: "Test Project",
             path: "/path/to/project",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         let encoded = try JSONEncoder().encode(project)
         let decoded = try JSONDecoder().decode(Project.self, from: encoded)
@@ -25,7 +26,8 @@ struct ProjectTests {
             id: UUID(),
             name: "Test",
             path: "/test",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         Task {
             let _ = project  // Should compile without warnings
@@ -39,13 +41,15 @@ struct ProjectTests {
             id: id,
             name: "Project1",
             path: "/path1",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         let project2 = Project(
             id: id,
             name: "Project2",
             path: "/path2",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         #expect(project1 == project2)
     }
@@ -57,13 +61,15 @@ struct ProjectTests {
             id: id,
             name: "Project1",
             path: "/path1",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         let project2 = Project(
             id: id,
             name: "Project2",
             path: "/path2",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         
         var set = Set<Project>()

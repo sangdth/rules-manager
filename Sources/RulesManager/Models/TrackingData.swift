@@ -17,7 +17,7 @@ struct TrackingData: Codable, Sendable {
         applications: [RuleApplication] = [],
         selectedProjectId: UUID? = nil,
         selectedDirectoryPath: String? = nil,
-        version: String = "1.0"
+        version: String = "2.0"
     ) {
         self.sourcesPath = sourcesPath
         self.rules = rules

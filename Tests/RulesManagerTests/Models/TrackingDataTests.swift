@@ -17,7 +17,8 @@ struct TrackingDataTests {
             id: UUID(),
             name: "Project1",
             path: "/path/project",
-            addedDate: Date()
+            addedDate: Date(),
+            ideConfig: .cursor
         )
         let application = RuleApplication(
             id: UUID(),
@@ -47,14 +48,14 @@ struct TrackingDataTests {
         #expect(decoded.version == "1.0")
     }
     
-    @Test("TrackingData version defaults to 1.0")
+    @Test("TrackingData version defaults to 2.0")
     func testVersionDefault() {
         let trackingData = TrackingData(
             rules: [],
             projects: [],
             applications: []
         )
-        #expect(trackingData.version == "1.0")
+        #expect(trackingData.version == "2.0")
     }
     
     @Test("TrackingData empty initialization")

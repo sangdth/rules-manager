@@ -6,6 +6,7 @@ struct Project: Codable, Identifiable, Hashable, Sendable {
     let name: String        // User-friendly name
     let path: String        // Full path to project directory
     let addedDate: Date
+    let ideConfig: IDEConfiguration  // IDE-specific configuration
     
     // Equatable based on id only
     static func == (lhs: Project, rhs: Project) -> Bool {

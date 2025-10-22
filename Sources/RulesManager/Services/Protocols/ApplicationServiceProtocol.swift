@@ -15,6 +15,10 @@ protocol ApplicationServiceProtocol: Actor {
     func updateApplications(_ applications: [RuleApplication], newHash: String) async throws
     func removeApplication(id: UUID) async throws
     func getAllApplications() async -> [RuleApplication]
+    func detectAppliedRules(
+        projectId: UUID,
+        scannedFiles: [String: [String]]
+    ) async -> [String: [DetectedAppliedRule]]
 }
 
 // Conform existing service to protocol

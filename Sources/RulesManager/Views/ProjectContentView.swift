@@ -34,9 +34,9 @@ struct ProjectContentView: View {
                             await viewModel.selectDirectory(directory)
                         }
                     },
-                    onRemoveRule: { application in
+                    onRemoveRule: { detectedRule in
                         Task {
-                            await viewModel.removeRuleApplication(application)
+                            await viewModel.removeDetectedRule(detectedRule)
                         }
                     }
                 )
