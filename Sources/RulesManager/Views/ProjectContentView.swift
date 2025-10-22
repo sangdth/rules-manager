@@ -38,6 +38,11 @@ struct ProjectContentView: View {
                         Task {
                             await viewModel.removeDetectedRule(detectedRule)
                         }
+                    },
+                    onCopyToSource: { detectedRule in
+                        Task {
+                            await viewModel.copyDetectedRuleToSource(detectedRule)
+                        }
                     }
                 )
             } else {

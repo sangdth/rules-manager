@@ -251,6 +251,156 @@ class MainViewModel {
         }
     }
     
+    /// Confirm apply: batch apply new rules and remove unchecked rules
+    func confirmApplyChanges(
+        selectedRuleIds: Set<Rule.ID>,
+        initialRuleIds: Set<Rule.ID>
+    ) async {
+        guard let project = selectedProject,
+              let directory = selectedDirectory else {
+            errorMessage = "No directory selected"
+            return
+        }
+        
+        errorMessage = nil
+        isLoading = true
+        
+        // Calculate additions and removals
+        let toAdd = selectedRuleIds.subtracting(initialRuleIds)
+        let toRemove = initialRuleIds.subtracting(selectedRuleIds)
+        
+        // Apply new rules
+        if !toAdd.isEmpty {
+            let rulesToApply = rules.filter { toAdd.contains($0.id) }
+            for rule in rulesToApply {
+                do {
+                    // Apply rule
+                    _ = try await applicationService.applyRule(
+                        projectId: project.id,
+                        directoryPath: directory.path,
+                        ruleName: rule.name,
+                        contentHash: rule.contentHash
+                    )
+                    
+                    // Copy rule file to IDE rules folder
+                    let destPath = directory.path + "/" + project.ideConfig.rulesFolder
+                    try await fileSystemService.copyRuleToDirectory(
+                        rule: rule,
+                        destination: destPath
+                    )
+                } catch {
+                    errorMessage = "Failed to apply \(rule.name): \(error.localizedDescription)"
+                    isLoading = false
+                    return
+                }
+            }
+        }
+        
+        // Remove unchecked rules
+        if !toRemove.isEmpty {
+            let rulesToRemove = rules.filter { toRemove.contains($0.id) }
+            for rule in rulesToRemove {
+                do {
+                    try await removeRuleFromDirectory(rule)
+                } catch {
+                    errorMessage = "Failed to remove \(rule.name): \(error.localizedDescription)"
+                    isLoading = false
+                    return
+                }
+            }
+        }
+        
+        isLoading = false
+        
+        // Rebuild directory tree to reflect changes
+        await selectProject(project)
+        
+        await saveState()
+    }
+    
+    /// Copy a detected rule from project to source folder
+    func copyDetectedRuleToSource(_ detectedRule: DetectedAppliedRule) async {
+        guard let project = selectedProject,
+              let sourcesPath = sourcesPath else {
+            errorMessage = "No sources folder configured"
+            return
+        }
+        
+        errorMessage = nil
+        
+        do {
+            // Build source file path
+            let sourceFilePath = detectedRule.directoryPath + "/" + project.ideConfig.rulesFolder + "/" + detectedRule.fileName
+            
+            // Build destination path
+            let destFilePath = sourcesPath + "/" + detectedRule.fileName
+            
+            // Copy file
+            try await fileSystemService.copyFile(from: sourceFilePath, to: destFilePath)
+            
+            // Reload rules to include the newly copied rule
+            await refreshRules()
+            
+            // If this was manually added, now track it
+            if case .manuallyAdded = detectedRule.status {
+                // Get the newly loaded rule
+                let ruleName = detectedRule.fileName.replacingOccurrences(of: ".mdc", with: "")
+                if let newRule = await rulesService.getRule(named: ruleName) {
+                    // Track it
+                    _ = try await applicationService.applyRule(
+                        projectId: project.id,
+                        directoryPath: detectedRule.directoryPath,
+                        ruleName: newRule.name,
+                        contentHash: newRule.contentHash
+                    )
+                }
+            }
+            
+            // Rebuild directory tree
+            await selectProject(project)
+            
+            await saveState()
+        } catch {
+            errorMessage = "Failed to copy rule to source: \(error.localizedDescription)"
+        }
+    }
+    
+    /// Remove a rule from the selected directory (used internally)
+    private func removeRuleFromDirectory(_ rule: Rule) async throws {
+        guard let project = selectedProject,
+              let directory = selectedDirectory else {
+            return
+        }
+        
+        // Find the detected rule matching this source rule
+        let fileName = rule.name + ".mdc"
+        guard let detectedRule = directory.detectedRules.first(where: {
+            $0.fileName == fileName || $0.fileName == rule.name
+        }) else {
+            return
+        }
+        
+        // Handle based on status
+        switch detectedRule.status {
+        case .appliedByUs(let application):
+            // Remove from tracking
+            try await applicationService.removeApplication(id: application.id)
+            
+            // Delete the file
+            let filePath = directory.path + "/" + project.ideConfig.rulesFolder + "/" + detectedRule.fileName
+            try await fileSystemService.deleteFile(at: filePath)
+            
+        case .manuallyAdded:
+            // Just delete the file (not tracked by us)
+            let filePath = directory.path + "/" + project.ideConfig.rulesFolder + "/" + detectedRule.fileName
+            try await fileSystemService.deleteFile(at: filePath)
+            
+        case .missing:
+            // Already missing, nothing to do
+            break
+        }
+    }
+    
     /// Set sources path
     func setSourcesPath(_ path: String) async {
         sourcesPath = path

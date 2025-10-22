@@ -10,6 +10,8 @@ protocol FileSystemServiceProtocol: Actor {
         in projectPath: String,
         ideConfig: IDEConfiguration
     ) async throws -> [String: [String]]
+    func deleteFile(at path: String) async throws
+    func copyFile(from sourcePath: String, to destinationPath: String) async throws
 }
 
 // Conform existing service to protocol

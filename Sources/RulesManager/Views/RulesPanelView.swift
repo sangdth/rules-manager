@@ -3,9 +3,14 @@ import SwiftUI
 struct RulesPanelView: View {
     @Bindable var viewModel: MainViewModel
     @State private var selectedRules: Set<Rule.ID> = []
+    @State private var initialRules: Set<Rule.ID> = []
     
-    var canApplyRules: Bool {
-        !selectedRules.isEmpty && viewModel.selectedDirectory != nil
+    var hasChanges: Bool {
+        selectedRules != initialRules
+    }
+    
+    var canConfirm: Bool {
+        hasChanges && viewModel.selectedDirectory != nil
     }
     
     var body: some View {
@@ -57,7 +62,8 @@ struct RulesPanelView: View {
                     List(viewModel.rules) { rule in
                         AvailableRuleRowView(
                             rule: rule,
-                            isSelected: selectedRules.contains(rule.id)
+                            isSelected: selectedRules.contains(rule.id),
+                            isInitiallyApplied: initialRules.contains(rule.id)
                         )
                         .onTapGesture {
                             if selectedRules.contains(rule.id) {
@@ -68,32 +74,50 @@ struct RulesPanelView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .onChange(of: viewModel.selectedDirectory) { _, newDirectory in
+                        syncSelectedRulesWithDirectory(newDirectory)
+                    }
                     
-                    // Apply Selected button
-                    if !selectedRules.isEmpty {
+                    // Confirm Apply button
+                    if hasChanges {
                         Divider()
                         
                         HStack {
-                            Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                let toAdd = selectedRules.subtracting(initialRules).count
+                                let toRemove = initialRules.subtracting(selectedRules).count
+                                
+                                if toAdd > 0 {
+                                    Text("+ \(toAdd) to apply")
+                                        .font(.caption)
+                                        .foregroundStyle(.green)
+                                }
+                                if toRemove > 0 {
+                                    Text("- \(toRemove) to remove")
+                                        .font(.caption)
+                                        .foregroundStyle(.red)
+                                }
+                            }
                             
                             Spacer()
                             
-                            Button("Clear") {
-                                selectedRules.removeAll()
+                            Button("Reset") {
+                                selectedRules = initialRules
                             }
                             .buttonStyle(.bordered)
                             
-                            Button("Apply Selected") {
+                            Button("Confirm Apply") {
                                 Task {
-                                    let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
-                                    await viewModel.applyRulesToDirectory(rulesToApply)
-                                    selectedRules.removeAll()
+                                    await viewModel.confirmApplyChanges(
+                                        selectedRuleIds: selectedRules,
+                                        initialRuleIds: initialRules
+                                    )
+                                    // After confirming, sync again with the updated directory
+                                    syncSelectedRulesWithDirectory(viewModel.selectedDirectory)
                                 }
                             }
                             .buttonStyle(.borderedProminent)
-                            .disabled(!canApplyRules)
+                            .disabled(!canConfirm)
                         }
                         .padding()
                         .background(.ultraThinMaterial)
@@ -102,16 +126,57 @@ struct RulesPanelView: View {
             }
         }
     }
+    
+    // MARK: - Private Methods
+    
+    private func syncSelectedRulesWithDirectory(_ directory: DirectoryNode?) {
+        guard let directory = directory else {
+            selectedRules.removeAll()
+            initialRules.removeAll()
+            return
+        }
+        
+        // Find detected rules with .appliedByUs or .manuallyAdded status
+        let detectedRuleFileNames = directory.detectedRules
+            .filter { detectedRule in
+                switch detectedRule.status {
+                case .appliedByUs, .manuallyAdded:
+                    return true
+                case .missing:
+                    return false
+                }
+            }
+            .map { $0.fileName }
+        
+        // Match against available rules by filename
+        let matchingRules = viewModel.rules.filter { rule in
+            let fileName = rule.name + ".mdc"
+            return detectedRuleFileNames.contains(fileName)
+        }
+        
+        // Auto-check matching rules
+        let matchingIds = Set(matchingRules.map { $0.id })
+        initialRules = matchingIds
+        selectedRules = matchingIds
+    }
 }
 
 struct AvailableRuleRowView: View {
     let rule: Rule
     let isSelected: Bool
+    let isInitiallyApplied: Bool
+    
+    var checkmarkColor: Color {
+        if !isSelected {
+            return .secondary
+        }
+        return isInitiallyApplied ? .green : .blue
+    }
     
     var body: some View {
         HStack {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(isSelected ? .blue : .secondary)
+                .foregroundStyle(checkmarkColor)
                 .imageScale(.large)
             
             Image(systemName: "doc.text")
@@ -126,6 +191,17 @@ struct AvailableRuleRowView: View {
             }
             
             Spacer()
+            
+            // Show indicator for already applied rules
+            if isInitiallyApplied {
+                Text("Applied")
+                    .font(.caption2)
+                    .foregroundStyle(.green)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(.green.opacity(0.1))
+                    .cornerRadius(4)
+            }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())

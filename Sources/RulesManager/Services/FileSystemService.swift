@@ -181,5 +181,48 @@ actor FileSystemService {
             .filter { $0.pathExtension == fileExtension.trimmingCharacters(in: ["."]) }
             .map { $0.lastPathComponent }
     }
+    
+    /// Delete a file at the specified path
+    func deleteFile(at path: String) async throws {
+        let url = URL(fileURLWithPath: path)
+        
+        guard FileManager.default.fileExists(atPath: path) else {
+            throw RulesManagerError.invalidPath
+        }
+        
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            throw RulesManagerError.fileSystemError(error)
+        }
+    }
+    
+    /// Copy a file from source to destination
+    func copyFile(from sourcePath: String, to destinationPath: String) async throws {
+        let sourceURL = URL(fileURLWithPath: sourcePath)
+        let destURL = URL(fileURLWithPath: destinationPath)
+        
+        guard FileManager.default.fileExists(atPath: sourcePath) else {
+            throw RulesManagerError.invalidPath
+        }
+        
+        // Create destination directory if needed
+        let destDirectory = destURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(
+            at: destDirectory,
+            withIntermediateDirectories: true
+        )
+        
+        // Remove existing file if present
+        if FileManager.default.fileExists(atPath: destinationPath) {
+            try FileManager.default.removeItem(at: destURL)
+        }
+        
+        do {
+            try FileManager.default.copyItem(at: sourceURL, to: destURL)
+        } catch {
+            throw RulesManagerError.fileSystemError(error)
+        }
+    }
 }
 

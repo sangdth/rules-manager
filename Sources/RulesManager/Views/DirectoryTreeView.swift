@@ -5,6 +5,7 @@ struct DirectoryTreeView: View {
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
     let onRemoveRule: (DetectedAppliedRule) -> Void
+    let onCopyToSource: (DetectedAppliedRule) -> Void
     
     var body: some View {
         ScrollView {
@@ -14,7 +15,8 @@ struct DirectoryTreeView: View {
                     level: 0,
                     selectedDirectory: $selectedDirectory,
                     onSelect: onSelect,
-                    onRemoveRule: onRemoveRule
+                    onRemoveRule: onRemoveRule,
+                    onCopyToSource: onCopyToSource
                 )
             }
             .padding()
@@ -28,6 +30,7 @@ struct DirectoryNodeRowView: View {
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
     let onRemoveRule: (DetectedAppliedRule) -> Void
+    let onCopyToSource: (DetectedAppliedRule) -> Void
     
     @State private var isExpanded = true
     
@@ -97,7 +100,8 @@ struct DirectoryNodeRowView: View {
                     DetectedRuleInTreeView(
                         rule: detectedRule,
                         level: level + 1,
-                        onRemove: onRemoveRule
+                        onRemove: onRemoveRule,
+                        onCopyToSource: onCopyToSource
                     )
                 }
             }
@@ -110,7 +114,8 @@ struct DirectoryNodeRowView: View {
                         level: level + 1,
                         selectedDirectory: $selectedDirectory,
                         onSelect: onSelect,
-                        onRemoveRule: onRemoveRule
+                        onRemoveRule: onRemoveRule,
+                        onCopyToSource: onCopyToSource
                     )
                 }
             }
@@ -122,6 +127,7 @@ struct DetectedRuleInTreeView: View {
     let rule: DetectedAppliedRule
     let level: Int
     let onRemove: (DetectedAppliedRule) -> Void
+    let onCopyToSource: (DetectedAppliedRule) -> Void
     
     var statusIcon: some View {
         Group {
@@ -179,6 +185,12 @@ struct DetectedRuleInTreeView: View {
                     onRemove(rule)
                 }
             }
+            
+            if case .manuallyAdded = rule.status {
+                Button("Copy to Source") {
+                    onCopyToSource(rule)
+                }
+            }
         }
     }
 }
@@ -215,7 +227,8 @@ struct DetectedRuleInTreeView: View {
         tree: sampleTree,
         selectedDirectory: .constant(nil),
         onSelect: { _ in },
-        onRemoveRule: { _ in }
+        onRemoveRule: { _ in },
+        onCopyToSource: { _ in }
     )
 }
 

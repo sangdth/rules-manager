@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: Applied Rules Display with Filesystem Scanning
+- **Active Task**: Auto-check Applied Rules in Right Panel
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: App State Persistence
+- **Previous Phase**: Applied Rules Display with Filesystem Scanning
 
 ## Project Overview
 
@@ -74,6 +74,69 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### Auto-check Applied Rules in Right Panel (October 22, 2025)
+
+**Feature Implemented:**
+
+- Right panel now auto-checks rules that match (by filename) detected rules in selected directory
+- Batch apply/remove functionality with "Confirm Apply" button
+- Visual indicators: green checkmark for already applied rules, blue for new selections
+- "Copy to Source" feature for manually added rules (rules in project but not in source)
+- Staging changes before confirmation (no immediate removal on uncheck)
+
+**Changes Made:**
+
+1. **FileSystemService Enhancements**:
+   - Added `deleteFile()` method to remove rule files
+   - Added `copyFile()` method for copying files between locations
+   - Both methods with proper error handling and directory creation
+
+2. **MainViewModel New Methods**:
+   - `confirmApplyChanges()`: Batch apply new rules and remove unchecked rules
+   - `copyDetectedRuleToSource()`: Copy a detected rule from project to source folder
+   - `removeRuleFromDirectory()`: Private method to handle rule removal (both tracked and manual)
+   - Handles tracking for manually added rules after copying to source
+
+3. **RulesPanelView Redesign**:
+   - Added `initialRules` state to track originally applied rules
+   - Added `syncSelectedRulesWithDirectory()` method triggered by onChange
+   - Changed button from "Apply Selected" to "Confirm Apply"
+   - Shows "+X to apply" and "-X to remove" counters
+   - "Reset" button to revert staged changes
+   - Green checkmark for already applied, blue for new selections
+   - "Applied" badge on initially applied rules
+
+4. **DirectoryTreeView Enhancement**:
+   - Added `onCopyToSource` callback parameter
+   - Context menu now shows "Copy to Source" for manually added rules
+   - Properly propagated through all child components
+
+5. **AvailableRuleRowView Update**:
+   - Added `isInitiallyApplied` parameter
+   - Shows green vs blue checkmark based on applied status
+   - Displays "Applied" badge for already applied rules
+
+**Files Modified:**
+
+- `Sources/RulesManager/Services/FileSystemService.swift` - Added deleteFile, copyFile
+- `Sources/RulesManager/Services/Protocols/FileSystemServiceProtocol.swift` - Added protocol methods
+- `Sources/RulesManager/ViewModels/MainViewModel.swift` - Added batch apply, copy to source
+- `Sources/RulesManager/Views/RulesPanelView.swift` - Auto-check, staging, confirm apply
+- `Sources/RulesManager/Views/DirectoryTreeView.swift` - Copy to source callback
+- `Sources/RulesManager/Views/ProjectContentView.swift` - Wire up callback
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Not yet tested (UI feature)
+
+**User Experience Improvements:**
+
+- Clear visual feedback on which rules are already applied vs new
+- No accidental deletions - changes staged until confirmed
+- Batch operations reduce clicks and improve efficiency
+- Copy to source enables managing external rules
+- Automatic tracking after copying to source
+- Counter shows exactly what will change before confirmation
 
 ### Applied Rules Display with Filesystem Scanning (October 22, 2025)
 
