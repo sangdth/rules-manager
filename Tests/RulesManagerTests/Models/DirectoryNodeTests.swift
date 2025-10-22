@@ -11,7 +11,8 @@ struct DirectoryNodeTests {
             path: "/test",
             name: "test",
             children: [],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         Task {
             let _ = node  // Should compile without warnings
@@ -25,21 +26,24 @@ struct DirectoryNodeTests {
             path: "/test/child1",
             name: "child1",
             children: [],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         let child2 = DirectoryNode(
             id: UUID(),
             path: "/test/child2",
             name: "child2",
             children: [],
-            isDirectory: false
+            isDirectory: false,
+            appliedRules: []
         )
         let parent = DirectoryNode(
             id: UUID(),
             path: "/test",
             name: "test",
             children: [child1, child2],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         
         #expect(parent.children.count == 2)
@@ -57,14 +61,16 @@ struct DirectoryNodeTests {
             path: "/test1",
             name: "test1",
             children: [],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         let node2 = DirectoryNode(
             id: id,
             path: "/test2",
             name: "test2",
             children: [],
-            isDirectory: false
+            isDirectory: false,
+            appliedRules: []
         )
         #expect(node1 == node2)
     }
@@ -77,14 +83,16 @@ struct DirectoryNodeTests {
             path: "/test1",
             name: "test1",
             children: [],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         let node2 = DirectoryNode(
             id: id,
             path: "/test2",
             name: "test2",
             children: [],
-            isDirectory: false
+            isDirectory: false,
+            appliedRules: []
         )
         
         var set = Set<DirectoryNode>()
@@ -101,21 +109,24 @@ struct DirectoryNodeTests {
             path: "/test/child1",
             name: "child1",
             children: [],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         let child2 = DirectoryNode(
             id: UUID(),
             path: "/test/child2",
             name: "child2",
             children: [],
-            isDirectory: false
+            isDirectory: false,
+            appliedRules: []
         )
         let parent = DirectoryNode(
             id: UUID(),
             path: "/test",
             name: "test",
             children: [child1, child2],
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
         
         let found = parent.find(path: "/test/child1")

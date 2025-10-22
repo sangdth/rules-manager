@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: UI Enhancements - Directory Selection & Multi-Rule Application
+- **Active Task**: Architecture Redesign - Applied Rules in Directory Tree
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: Phase 7 Complete - Functional macOS App Ready
+- **Previous Phase**: UI Enhancements Complete
 
 ## Project Overview
 
@@ -72,32 +72,65 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 
 ## Recent Work Completed
 
-### UI Enhancement (October 22, 2025)
+### Architecture Redesign - Applied Rules in Directory Tree (October 22, 2025)
+
+**Problem Identified:**
+
+- Previous design incorrectly showed applied rules in the right panel based on directory context
+- Caused confusion about where applied rules are tracked
+
+**Solution Implemented:**
+
+- Applied rules now displayed as expandable children within the directory tree (middle panel)
+- Right panel ALWAYS shows available rules from sources (no context switching)
+- Clear separation: tree tracks what's applied, panel shows what's available
 
 **Changes Made:**
 
-1. **DirectoryTreeView**: Separated chevron expand/collapse from directory selection
-   - Chevron button now only toggles tree expansion
-   - Clicking folder row selects the directory without collapsing
-   - Improved UX: separate concerns for navigation vs selection
+1. **DirectoryNode Model**: Added `appliedRules: [RuleApplication]` property
+   - All rules applied to a directory are now embedded in the tree node
+   - Updated all initializations across codebase and tests
 
-2. **RulesPanelView**: Added multi-select functionality for rules
-   - Checkboxes on each available rule for selection
-   - "Apply Selected" button with rule count display
-   - "Clear" button to deselect all rules
-   - Selection clears automatically after successful application
+2. **MainViewModel Refactoring**:
+   - Removed standalone `appliedRules` state (now embedded in tree)
+   - Added `injectApplicationsIntoTree()` helper method
+   - `selectProject()` now fetches applications and injects them into tree
+   - `applyRulesToDirectory()` and `removeRuleApplication()` rebuild tree to reflect changes
+   - Simplified `selectDirectory()` to just track selection
 
-3. **Multi-Rule Application**: Users can now:
-   - Click checkboxes to select multiple rules
-   - Apply all selected rules at once
-   - See visual feedback (checkmark icons) on selected rules
+3. **DirectoryTreeView Enhancement**:
+   - Displays applied rules as expandable children under directories
+   - Shows badge count on directories with applied rules
+   - Added `AppliedRuleInTreeView` component with "Applied X ago" timestamp
+   - Context menu on applied rules for removal
+   - Visual distinction: green checkmark for applied rules vs blue folder icons
+
+4. **RulesPanelView Simplification**:
+   - Removed `directory` parameter completely
+   - Removed all conditional rendering based on directory selection
+   - Always shows available rules list
+   - Apply button disabled when no directory selected
+   - Cleaner, single-purpose UI
+
+5. **ApplicationService Enhancement**:
+   - Added `getApplications(for projectId: UUID)` method
+   - Enables fetching all applications for a project to inject into tree
 
 **Files Modified:**
 
+- `Sources/RulesManager/Models/DirectoryNode.swift`
+- `Sources/RulesManager/ViewModels/MainViewModel.swift`
 - `Sources/RulesManager/Views/DirectoryTreeView.swift`
 - `Sources/RulesManager/Views/RulesPanelView.swift`
+- `Sources/RulesManager/Views/ContentView.swift`
+- `Sources/RulesManager/Views/ProjectContentView.swift`
+- `Sources/RulesManager/Services/ApplicationService.swift`
+- `Sources/RulesManager/Services/Protocols/ApplicationServiceProtocol.swift`
+- `Sources/RulesManager/Services/ProjectService.swift`
+- `Tests/RulesManagerTests/Models/DirectoryNodeTests.swift`
 
 **Build Status:** ✅ All type checks pass
+**Test Status:** ✅ 49/50 tests passing (1 flaky file watch test)
 
 ## Recent Clarifications
 

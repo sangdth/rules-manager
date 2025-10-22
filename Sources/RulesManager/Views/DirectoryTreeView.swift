@@ -4,6 +4,7 @@ struct DirectoryTreeView: View {
     let tree: DirectoryNode
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
+    let onRemoveRule: (RuleApplication) -> Void
     
     var body: some View {
         ScrollView {
@@ -12,7 +13,8 @@ struct DirectoryTreeView: View {
                     node: tree,
                     level: 0,
                     selectedDirectory: $selectedDirectory,
-                    onSelect: onSelect
+                    onSelect: onSelect,
+                    onRemoveRule: onRemoveRule
                 )
             }
             .padding()
@@ -25,8 +27,13 @@ struct DirectoryNodeRowView: View {
     let level: Int
     @Binding var selectedDirectory: DirectoryNode?
     let onSelect: (DirectoryNode) -> Void
+    let onRemoveRule: (RuleApplication) -> Void
     
     @State private var isExpanded = true
+    
+    var hasChildrenOrRules: Bool {
+        !node.children.isEmpty || !node.appliedRules.isEmpty
+    }
     
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -43,8 +50,8 @@ struct DirectoryNodeRowView: View {
                         .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.plain)
-                .opacity(node.children.isEmpty ? 0 : 1)
-                .disabled(node.children.isEmpty)
+                .opacity(hasChildrenOrRules ? 1 : 0)
+                .disabled(!hasChildrenOrRules)
                 
                 // Selection button (folder/file row)
                 Button {
@@ -59,6 +66,17 @@ struct DirectoryNodeRowView: View {
                         
                         Text(node.name)
                             .font(.body)
+                        
+                        // Badge showing applied rules count
+                        if !node.appliedRules.isEmpty {
+                            Text("\(node.appliedRules.count)")
+                                .font(.caption2)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(.blue)
+                                .cornerRadius(10)
+                        }
                     }
                     .padding(.vertical, 4)
                     .padding(.horizontal, 8)
@@ -73,16 +91,63 @@ struct DirectoryNodeRowView: View {
             }
             .padding(.leading, CGFloat(level * 20))
             
-            // Children
+            // Applied rules (shown when expanded)
+            if isExpanded && node.isDirectory && !node.appliedRules.isEmpty {
+                ForEach(node.appliedRules) { application in
+                    AppliedRuleInTreeView(
+                        application: application,
+                        level: level + 1,
+                        onRemove: onRemoveRule
+                    )
+                }
+            }
+            
+            // Children directories
             if isExpanded {
                 ForEach(node.children) { child in
                     DirectoryNodeRowView(
                         node: child,
                         level: level + 1,
                         selectedDirectory: $selectedDirectory,
-                        onSelect: onSelect
+                        onSelect: onSelect,
+                        onRemoveRule: onRemoveRule
                     )
                 }
+            }
+        }
+    }
+}
+
+struct AppliedRuleInTreeView: View {
+    let application: RuleApplication
+    let level: Int
+    let onRemove: (RuleApplication) -> Void
+    
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
+            
+            VStack(alignment: .leading, spacing: 2) {
+                Text(application.ruleName)
+                    .font(.callout)
+                    .foregroundStyle(.primary)
+                
+                Text("Applied \(application.appliedDate, style: .relative) ago")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            
+            Spacer()
+        }
+        .padding(.vertical, 4)
+        .padding(.horizontal, 8)
+        .padding(.leading, CGFloat(level * 20))
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Remove", role: .destructive) {
+                onRemove(application)
             }
         }
     }
@@ -104,19 +169,23 @@ struct DirectoryNodeRowView: View {
                         path: "/test/src/components",
                         name: "components",
                         children: [],
-                        isDirectory: true
+                        isDirectory: true,
+                        appliedRules: []
                     )
                 ],
-                isDirectory: true
+                isDirectory: true,
+                appliedRules: []
             )
         ],
-        isDirectory: true
+        isDirectory: true,
+        appliedRules: []
     )
     
     DirectoryTreeView(
         tree: sampleTree,
         selectedDirectory: .constant(nil),
-        onSelect: { _ in }
+        onSelect: { _ in },
+        onRemoveRule: { _ in }
     )
 }
 

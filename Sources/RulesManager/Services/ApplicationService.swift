@@ -40,6 +40,11 @@ actor ApplicationService {
         return applications.filter { $0.directoryPath == directoryPath }
     }
     
+    /// Get applications for a project
+    func getApplications(for projectId: UUID) async -> [RuleApplication] {
+        return applications.filter { $0.projectId == projectId }
+    }
+    
     /// Find affected applications when rule changes
     func findAffectedApplications(ruleName: String) async -> [RuleApplication] {
         return applications.filter { $0.ruleName == ruleName }

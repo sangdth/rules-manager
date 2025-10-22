@@ -86,7 +86,8 @@ actor ProjectService {
                 path: url.path,
                 name: name,
                 children: [],
-                isDirectory: false
+                isDirectory: false,
+                appliedRules: []
             )
         }
         
@@ -97,7 +98,8 @@ actor ProjectService {
                 path: url.path,
                 name: name,
                 children: [],
-                isDirectory: true
+                isDirectory: true,
+                appliedRules: []
             )
         }
         
@@ -112,7 +114,8 @@ actor ProjectService {
                 path: url.path,
                 name: name,
                 children: [],
-                isDirectory: true
+                isDirectory: true,
+                appliedRules: []
             )
         }
         
@@ -139,7 +142,8 @@ actor ProjectService {
             path: url.path,
             name: name,
             children: children.sorted { $0.name < $1.name },
-            isDirectory: true
+            isDirectory: true,
+            appliedRules: []
         )
     }
     

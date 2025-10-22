@@ -10,6 +10,7 @@ protocol ApplicationServiceProtocol: Actor {
     ) async throws -> RuleApplication
     
     func getApplications(for directoryPath: String) async -> [RuleApplication]
+    func getApplications(for projectId: UUID) async -> [RuleApplication]
     func findAffectedApplications(ruleName: String) async -> [RuleApplication]
     func updateApplications(_ applications: [RuleApplication], newHash: String) async throws
     func removeApplication(id: UUID) async throws

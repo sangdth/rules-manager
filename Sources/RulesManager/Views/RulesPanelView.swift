@@ -2,26 +2,27 @@ import SwiftUI
 
 struct RulesPanelView: View {
     @Bindable var viewModel: MainViewModel
-    let directory: DirectoryNode?
     @State private var selectedRules: Set<Rule.ID> = []
+    
+    var canApplyRules: Bool {
+        !selectedRules.isEmpty && viewModel.selectedDirectory != nil
+    }
     
     var body: some View {
         VStack(spacing: 0) {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let directory = directory {
-                        Text("Rules for:")
+                    Text("Available Rules")
+                        .font(.title3)
+                        .fontWeight(.semibold)
+                    
+                    if viewModel.rules.isEmpty {
+                        Text("No rules found")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text(directory.name)
-                            .font(.title3)
-                            .fontWeight(.semibold)
                     } else {
-                        Text("Available Rules")
-                            .font(.title3)
-                            .fontWeight(.semibold)
-                        Text("Select a directory to apply rules")
+                        Text("\(viewModel.rules.count) rule\(viewModel.rules.count == 1 ? "" : "s")")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -33,184 +34,73 @@ struct RulesPanelView: View {
             
             Divider()
             
-            if directory != nil {
-                // Show both applied and available rules when directory is selected
-                HSplitView {
-                    // Applied Rules
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Applied Rules")
-                            .font(.headline)
-                            .padding(.horizontal)
-                        
-                        if viewModel.appliedRules.isEmpty {
-                            Text("No rules applied yet")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        } else {
-                            List {
-                                ForEach(viewModel.appliedRules) { application in
-                                    AppliedRuleRowView(application: application)
-                                        .contextMenu {
-                                            Button("Remove", role: .destructive) {
-                                                Task {
-                                                    await viewModel.removeRuleApplication(application)
-                                                }
-                                            }
-                                        }
-                                }
-                            }
-                            .listStyle(.plain)
-                        }
-                    }
+            // Available Rules List
+            if viewModel.rules.isEmpty {
+                VStack(spacing: 12) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 48))
+                        .foregroundStyle(.secondary)
                     
-                    Divider()
+                    Text("No rules found in sources")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
                     
-                    // Available Rules
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Available Rules")
-                            .font(.headline)
-                            .padding(.horizontal)
-                        
-                        if viewModel.rules.isEmpty {
-                            Text("No rules found in sources")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        } else {
-                            VStack(spacing: 0) {
-                                List(viewModel.rules) { rule in
-                                    AvailableRuleRowView(
-                                        rule: rule,
-                                        isSelected: selectedRules.contains(rule.id)
-                                    )
-                                    .onTapGesture {
-                                        if selectedRules.contains(rule.id) {
-                                            selectedRules.remove(rule.id)
-                                        } else {
-                                            selectedRules.insert(rule.id)
-                                        }
-                                    }
-                                }
-                                .listStyle(.plain)
-                                
-                                // Apply Selected button
-                                if !selectedRules.isEmpty {
-                                    Divider()
-                                    
-                                    HStack {
-                                        Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        
-                                        Spacer()
-                                        
-                                        Button("Clear") {
-                                            selectedRules.removeAll()
-                                        }
-                                        .buttonStyle(.bordered)
-                                        
-                                        Button("Apply Selected") {
-                                            Task {
-                                                let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
-                                                await viewModel.applyRulesToDirectory(rulesToApply)
-                                                selectedRules.removeAll()
-                                            }
-                                        }
-                                        .buttonStyle(.borderedProminent)
-                                    }
-                                    .padding()
-                                    .background(.ultraThinMaterial)
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                // Show only available rules when no directory is selected
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Available Rules")
-                        .font(.headline)
-                        .padding(.horizontal)
-                    
-                    if viewModel.rules.isEmpty {
-                        Text("No rules found in sources")
+                    if viewModel.sourcesPath == nil {
+                        Text("Add a sources directory to get started")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        VStack(spacing: 0) {
-                            List(viewModel.rules) { rule in
-                                AvailableRuleRowView(
-                                    rule: rule,
-                                    isSelected: selectedRules.contains(rule.id)
-                                )
-                                .onTapGesture {
-                                    if selectedRules.contains(rule.id) {
-                                        selectedRules.remove(rule.id)
-                                    } else {
-                                        selectedRules.insert(rule.id)
-                                    }
-                                }
-                            }
-                            .listStyle(.plain)
-                            
-                            // Apply Selected button
-                            if !selectedRules.isEmpty {
-                                Divider()
-                                
-                                HStack {
-                                    Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                    
-                                    Spacer()
-                                    
-                                    Button("Clear") {
-                                        selectedRules.removeAll()
-                                    }
-                                    .buttonStyle(.bordered)
-                                    
-                                    Button("Apply Selected") {
-                                        Task {
-                                            let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
-                                            await viewModel.applyRulesToDirectory(rulesToApply)
-                                            selectedRules.removeAll()
-                                        }
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .disabled(true)
-                                }
-                                .padding()
-                                .background(.ultraThinMaterial)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(spacing: 0) {
+                    List(viewModel.rules) { rule in
+                        AvailableRuleRowView(
+                            rule: rule,
+                            isSelected: selectedRules.contains(rule.id)
+                        )
+                        .onTapGesture {
+                            if selectedRules.contains(rule.id) {
+                                selectedRules.remove(rule.id)
+                            } else {
+                                selectedRules.insert(rule.id)
                             }
                         }
+                    }
+                    .listStyle(.plain)
+                    
+                    // Apply Selected button
+                    if !selectedRules.isEmpty {
+                        Divider()
+                        
+                        HStack {
+                            Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            
+                            Spacer()
+                            
+                            Button("Clear") {
+                                selectedRules.removeAll()
+                            }
+                            .buttonStyle(.bordered)
+                            
+                            Button("Apply Selected") {
+                                Task {
+                                    let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
+                                    await viewModel.applyRulesToDirectory(rulesToApply)
+                                    selectedRules.removeAll()
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!canApplyRules)
+                        }
+                        .padding()
+                        .background(.ultraThinMaterial)
                     }
                 }
             }
         }
-    }
-}
-
-struct AppliedRuleRowView: View {
-    let application: RuleApplication
-    
-    var body: some View {
-        HStack {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(.green)
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(application.ruleName)
-                    .font(.body)
-                Text("Applied: \(application.appliedDate, style: .relative) ago")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            
-            Spacer()
-        }
-        .padding(.vertical, 4)
     }
 }
 

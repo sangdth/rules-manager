@@ -12,7 +12,6 @@ class MainViewModel {
     var selectedProject: Project?
     var directoryTree: DirectoryNode?
     var selectedDirectory: DirectoryNode?
-    var appliedRules: [RuleApplication] = []
     var affectedApplications: [RuleApplication] = []
     var hasChanges: Bool = false
     var isLoading: Bool = false
@@ -130,7 +129,18 @@ class MainViewModel {
         isLoading = true
         
         do {
-            directoryTree = try await projectService.indexDirectory(at: project.path)
+            // Build directory tree
+            let baseTree = try await projectService.indexDirectory(at: project.path)
+            
+            // Get all applications for this project
+            let projectApplications = await applicationService.getApplications(for: project.id)
+            
+            // Group applications by directory path
+            let applicationsByPath = Dictionary(grouping: projectApplications, by: { $0.directoryPath })
+            
+            // Inject applications into tree
+            directoryTree = injectApplicationsIntoTree(baseTree, applications: applicationsByPath)
+            
             isLoading = false
         } catch {
             errorMessage = error.localizedDescription
@@ -141,9 +151,6 @@ class MainViewModel {
     /// Select a directory
     func selectDirectory(_ directory: DirectoryNode) async {
         selectedDirectory = directory
-        
-        // Load applied rules for this directory
-        appliedRules = await applicationService.getApplications(for: directory.path)
     }
     
     /// Apply rules to the selected directory
@@ -178,23 +185,23 @@ class MainViewModel {
             }
         }
         
-        // Refresh applied rules
-        appliedRules = await applicationService.getApplications(for: directory.path)
+        // Rebuild directory tree to show new applications
+        await selectProject(project)
         
         await saveState()
     }
     
     /// Remove a rule application
     func removeRuleApplication(_ application: RuleApplication) async {
+        guard let project = selectedProject else { return }
+        
         errorMessage = nil
         
         do {
             try await applicationService.removeApplication(id: application.id)
             
-            // Refresh applied rules
-            if let directory = selectedDirectory {
-                appliedRules = await applicationService.getApplications(for: directory.path)
-            }
+            // Rebuild directory tree to reflect removal
+            await selectProject(project)
             
             await saveState()
         } catch {
@@ -304,6 +311,30 @@ class MainViewModel {
     }
     
     // MARK: - Private Methods
+    
+    /// Inject applications into directory tree
+    private func injectApplicationsIntoTree(
+        _ node: DirectoryNode,
+        applications: [String: [RuleApplication]]
+    ) -> DirectoryNode {
+        // Get applications for this node's path
+        let nodeApplications = applications[node.path] ?? []
+        
+        // Recursively process children
+        let updatedChildren = node.children.map { child in
+            injectApplicationsIntoTree(child, applications: applications)
+        }
+        
+        // Create new node with applications
+        return DirectoryNode(
+            id: node.id,
+            path: node.path,
+            name: node.name,
+            children: updatedChildren,
+            isDirectory: node.isDirectory,
+            appliedRules: nodeApplications
+        )
+    }
     
     private func saveState() async {
         let allApplications = await applicationService.getAllApplications()

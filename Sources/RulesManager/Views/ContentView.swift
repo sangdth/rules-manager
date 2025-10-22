@@ -18,7 +18,7 @@ struct ContentView: View {
                 }
             },
             detail: {
-                RulesPanelView(viewModel: viewModel, directory: viewModel.selectedDirectory)
+                RulesPanelView(viewModel: viewModel)
             }
         )
         .navigationSplitViewStyle(.balanced)
