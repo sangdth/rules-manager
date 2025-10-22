@@ -2,7 +2,7 @@ import SwiftUI
 
 struct RulesPanelView: View {
     @Bindable var viewModel: MainViewModel
-    let directory: DirectoryNode
+    let directory: DirectoryNode?
     @State private var selectedRules: Set<Rule.ID> = []
     
     var body: some View {
@@ -10,12 +10,21 @@ struct RulesPanelView: View {
             // Header
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Rules for:")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(directory.name)
-                        .font(.title3)
-                        .fontWeight(.semibold)
+                    if let directory = directory {
+                        Text("Rules for:")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Text(directory.name)
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                    } else {
+                        Text("Available Rules")
+                            .font(.title3)
+                            .fontWeight(.semibold)
+                        Text("Select a directory to apply rules")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
             }
@@ -24,38 +33,101 @@ struct RulesPanelView: View {
             
             Divider()
             
-            HSplitView {
-                // Applied Rules
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Applied Rules")
-                        .font(.headline)
-                        .padding(.horizontal)
-                    
-                    if viewModel.appliedRules.isEmpty {
-                        Text("No rules applied yet")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        List {
-                            ForEach(viewModel.appliedRules) { application in
-                                AppliedRuleRowView(application: application)
-                                    .contextMenu {
-                                        Button("Remove", role: .destructive) {
-                                            Task {
-                                                await viewModel.removeRuleApplication(application)
+            if directory != nil {
+                // Show both applied and available rules when directory is selected
+                HSplitView {
+                    // Applied Rules
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Applied Rules")
+                            .font(.headline)
+                            .padding(.horizontal)
+                        
+                        if viewModel.appliedRules.isEmpty {
+                            Text("No rules applied yet")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            List {
+                                ForEach(viewModel.appliedRules) { application in
+                                    AppliedRuleRowView(application: application)
+                                        .contextMenu {
+                                            Button("Remove", role: .destructive) {
+                                                Task {
+                                                    await viewModel.removeRuleApplication(application)
+                                                }
                                             }
                                         }
+                                }
+                            }
+                            .listStyle(.plain)
+                        }
+                    }
+                    
+                    Divider()
+                    
+                    // Available Rules
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Available Rules")
+                            .font(.headline)
+                            .padding(.horizontal)
+                        
+                        if viewModel.rules.isEmpty {
+                            Text("No rules found in sources")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            VStack(spacing: 0) {
+                                List(viewModel.rules) { rule in
+                                    AvailableRuleRowView(
+                                        rule: rule,
+                                        isSelected: selectedRules.contains(rule.id)
+                                    )
+                                    .onTapGesture {
+                                        if selectedRules.contains(rule.id) {
+                                            selectedRules.remove(rule.id)
+                                        } else {
+                                            selectedRules.insert(rule.id)
+                                        }
                                     }
+                                }
+                                .listStyle(.plain)
+                                
+                                // Apply Selected button
+                                if !selectedRules.isEmpty {
+                                    Divider()
+                                    
+                                    HStack {
+                                        Text("\(selectedRules.count) rule\(selectedRules.count == 1 ? "" : "s") selected")
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                        
+                                        Spacer()
+                                        
+                                        Button("Clear") {
+                                            selectedRules.removeAll()
+                                        }
+                                        .buttonStyle(.bordered)
+                                        
+                                        Button("Apply Selected") {
+                                            Task {
+                                                let rulesToApply = viewModel.rules.filter { selectedRules.contains($0.id) }
+                                                await viewModel.applyRulesToDirectory(rulesToApply)
+                                                selectedRules.removeAll()
+                                            }
+                                        }
+                                        .buttonStyle(.borderedProminent)
+                                    }
+                                    .padding()
+                                    .background(.ultraThinMaterial)
+                                }
                             }
                         }
-                        .listStyle(.plain)
                     }
                 }
-                
-                Divider()
-                
-                // Available Rules
+            } else {
+                // Show only available rules when no directory is selected
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Available Rules")
                         .font(.headline)
@@ -107,6 +179,7 @@ struct RulesPanelView: View {
                                         }
                                     }
                                     .buttonStyle(.borderedProminent)
+                                    .disabled(true)
                                 }
                                 .padding()
                                 .background(.ultraThinMaterial)

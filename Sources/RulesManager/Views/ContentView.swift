@@ -18,13 +18,7 @@ struct ContentView: View {
                 }
             },
             detail: {
-                if let directory = viewModel.selectedDirectory {
-                    RulesPanelView(viewModel: viewModel, directory: directory)
-                } else {
-                    Text("Select a directory to manage rules")
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                }
+                RulesPanelView(viewModel: viewModel, directory: viewModel.selectedDirectory)
             }
         )
         .navigationSplitViewStyle(.balanced)
