@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: Auto-check Applied Rules in Right Panel
+- **Active Task**: Cursor Feedback Improvements
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: Applied Rules Display with Filesystem Scanning
+- **Previous Phase**: Rules Source Management Improvements
 
 ## Project Overview
 
@@ -74,6 +74,115 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### Cursor Feedback Improvements (October 22, 2025)
+
+**Features Implemented:**
+
+1. **Pointing Hand Cursor on Interactive Elements**:
+   - All clickable buttons now show pointer cursor on hover
+   - All list items (projects, rules, directory nodes) show pointer cursor
+   - Context menu trigger areas show pointer cursor
+   - Disabled buttons correctly keep default arrow cursor
+
+2. **Reusable Cursor Modifier**:
+   - Created `CursorModifier.swift` with reusable `.pointingHandCursor()` modifier
+   - Clean push/pop pattern using `NSCursor.pointingHand`
+   - Uses SwiftUI `.onHover` for hover state management
+   - Prevents cursor stack issues with proper state tracking
+
+**Components Updated:**
+
+1. **SidebarView**:
+   - Refresh button (arrow.clockwise)
+   - Add project button (plus)
+   - Remove source button (xmark.circle)
+   - Reveal in Finder button (arrow.up.forward.app)
+   - Sources directory picker button
+   - ProjectRowView (entire row)
+
+2. **RulesListView**:
+   - Refresh button
+   - RuleRowView (entire row)
+
+3. **RulesPanelView**:
+   - AvailableRuleRowView (entire row with tap gesture)
+   - "Confirm Apply" button
+   - "Reset" button
+
+4. **DirectoryTreeView**:
+   - Chevron expand/collapse buttons
+   - Directory/file selection buttons
+   - DetectedRuleInTreeView (entire row)
+
+5. **UpdateButton**:
+   - Update all affected button in toolbar
+
+**Files Modified:**
+
+- `Sources/RulesManager/Views/CursorModifier.swift` (new)
+- `Sources/RulesManager/Views/SidebarView.swift`
+- `Sources/RulesManager/Views/RulesListView.swift`
+- `Sources/RulesManager/Views/RulesPanelView.swift`
+- `Sources/RulesManager/Views/DirectoryTreeView.swift`
+- `Sources/RulesManager/Views/UpdateButton.swift`
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Not applicable (UI enhancement)
+
+**User Experience Improvements:**
+
+- Clear visual feedback on all interactive elements
+- Consistent cursor behavior across entire app
+- Better affordance for clickable items
+- Professional macOS app feel
+- NavigationSplitView automatically handles resize cursors for panel dividers
+
+**Note on Panel Resize Cursors:**
+
+- SwiftUI's `NavigationSplitView` automatically handles resize cursors
+- No manual implementation needed for divider resize indicators
+- System-provided resize cursors work correctly
+
+### Rules Source Management Improvements (October 22, 2025)
+
+**Features Implemented:**
+
+1. **Confirmation Dialog for Source Removal**:
+   - Added confirmation dialog before removing rules source
+   - Shows current source path in message
+   - Clarifies that only the reference is removed, not the actual files
+   - Both X button and context menu trigger confirmation
+
+2. **Reveal in Finder Functionality**:
+   - Added "Reveal in Finder" button next to X button
+   - Uses SF Symbol "arrow.up.forward.app"
+   - Opens source folder in macOS Finder using `NSWorkspace.shared.selectFile()`
+   - Also available in context menu
+
+**Changes Made:**
+
+1. **SidebarView Enhancements**:
+   - Added `showingRemoveSourceConfirmation` state variable
+   - Updated X button to show confirmation instead of directly removing
+   - Added new "Reveal in Finder" button between X and change/add buttons
+   - Updated context menu with "Reveal in Finder" option at the top
+   - Changed "Remove Sources Directory" in context menu to show confirmation
+   - Added `.confirmationDialog` modifier with destructive action and cancel button
+
+**Files Modified:**
+
+- `Sources/RulesManager/Views/SidebarView.swift`
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Not yet tested (UI feature)
+
+**User Experience Improvements:**
+
+- Prevents accidental source removal with confirmation dialog
+- Quick access to source folder without manual navigation
+- Clear messaging about what removal means
+- Consistent behavior between button and context menu actions
 
 ### Auto-check Applied Rules in Right Panel (October 22, 2025)
 

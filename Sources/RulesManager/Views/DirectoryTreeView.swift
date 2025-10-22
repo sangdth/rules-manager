@@ -55,6 +55,7 @@ struct DirectoryNodeRowView: View {
                 .buttonStyle(.plain)
                 .opacity(hasChildrenOrRules ? 1 : 0)
                 .disabled(!hasChildrenOrRules)
+                .pointingHandCursor()
                 
                 // Selection button (folder/file row)
                 Button {
@@ -91,6 +92,7 @@ struct DirectoryNodeRowView: View {
                     .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
+                .pointingHandCursor()
             }
             .padding(.leading, CGFloat(level * 20))
             
@@ -179,6 +181,7 @@ struct DetectedRuleInTreeView: View {
         .padding(.horizontal, 8)
         .padding(.leading, CGFloat(level * 20))
         .contentShape(Rectangle())
+        .pointingHandCursor()
         .contextMenu {
             if case .appliedByUs = rule.status {
                 Button("Remove", role: .destructive) {

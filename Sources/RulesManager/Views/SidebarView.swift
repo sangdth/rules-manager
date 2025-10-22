@@ -4,6 +4,7 @@ struct SidebarView: View {
     @Bindable var viewModel: MainViewModel
     @State private var showingAddProject = false
     @State private var showingSourcesPicker = false
+    @State private var showingRemoveSourceConfirmation = false
     @State private var newProjectName = ""
     @State private var newProjectPath = ""
     
@@ -26,6 +27,7 @@ struct SidebarView: View {
                 .buttonStyle(.borderless)
                 .help("Refresh Rules")
                 .disabled(viewModel.sourcesPath == nil)
+                .pointingHandCursor()
                 
                 Button {
                     showingAddProject = true
@@ -34,6 +36,7 @@ struct SidebarView: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Add Project")
+                .pointingHandCursor()
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -52,14 +55,24 @@ struct SidebarView: View {
                     
                     if viewModel.sourcesPath != nil {
                         Button {
-                            Task {
-                                await viewModel.removeSourcesPath()
-                            }
+                            showingRemoveSourceConfirmation = true
                         } label: {
                             Image(systemName: "xmark.circle")
                         }
                         .buttonStyle(.borderless)
                         .help("Remove Sources Directory")
+                        .pointingHandCursor()
+                        
+                        Button {
+                            if let path = viewModel.sourcesPath {
+                                NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
+                            }
+                        } label: {
+                            Image(systemName: "arrow.up.forward.app")
+                        }
+                        .buttonStyle(.borderless)
+                        .help("Reveal in Finder")
+                        .pointingHandCursor()
                     }
                     
                     Button {
@@ -69,6 +82,7 @@ struct SidebarView: View {
                     }
                     .buttonStyle(.borderless)
                     .help(viewModel.sourcesPath == nil ? "Set Sources Directory" : "Change Sources Directory")
+                    .pointingHandCursor()
                 }
                 
                 if let sourcesPath = viewModel.sourcesPath {
@@ -93,6 +107,12 @@ struct SidebarView: View {
             .background(Color(nsColor: .controlBackgroundColor))
             .contextMenu {
                 if viewModel.sourcesPath != nil {
+                    Button("Reveal in Finder") {
+                        if let path = viewModel.sourcesPath {
+                            NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: path)
+                        }
+                    }
+                    
                     Button("Change Sources Directory") {
                         showingSourcesPicker = true
                     }
@@ -100,9 +120,7 @@ struct SidebarView: View {
                     Divider()
                     
                     Button("Remove Sources Directory", role: .destructive) {
-                        Task {
-                            await viewModel.removeSourcesPath()
-                        }
+                        showingRemoveSourceConfirmation = true
                     }
                 }
             }
@@ -154,6 +172,20 @@ struct SidebarView: View {
                 }
             }
         }
+        .confirmationDialog(
+            "Remove Rules Source?",
+            isPresented: $showingRemoveSourceConfirmation,
+            presenting: viewModel.sourcesPath
+        ) { sourcesPath in
+            Button("Remove", role: .destructive) {
+                Task {
+                    await viewModel.removeSourcesPath()
+                }
+            }
+            Button("Cancel", role: .cancel) { }
+        } message: { sourcesPath in
+            Text("This will remove '\(sourcesPath)' as your rules source. The folder and files won't be deleted.")
+        }
     }
 }
 
@@ -170,6 +202,7 @@ struct ProjectRowView: View {
                 .lineLimit(1)
         }
         .padding(.vertical, 2)
+        .pointingHandCursor()
     }
 }
 

@@ -27,6 +27,7 @@ struct RulesListView: View {
                     Label("Refresh", systemImage: "arrow.clockwise")
                 }
                 .disabled(viewModel.isLoading)
+                .pointingHandCursor()
             }
             .padding()
             .background(.ultraThinMaterial)
@@ -102,6 +103,7 @@ struct RuleRowView: View {
             }
         }
         .padding(.vertical, 4)
+        .pointingHandCursor()
     }
     
     private func formatDate(_ date: Date) -> String {

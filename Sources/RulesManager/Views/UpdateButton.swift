@@ -16,6 +16,7 @@ struct UpdateButton: View {
                 )
             }
             .buttonStyle(.borderedProminent)
+            .pointingHandCursor()
         }
     }
 }

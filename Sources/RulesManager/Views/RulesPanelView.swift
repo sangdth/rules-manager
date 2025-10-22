@@ -72,6 +72,7 @@ struct RulesPanelView: View {
                                 selectedRules.insert(rule.id)
                             }
                         }
+                        .pointingHandCursor()
                     }
                     .listStyle(.plain)
                     .onChange(of: viewModel.selectedDirectory) { _, newDirectory in
@@ -105,6 +106,7 @@ struct RulesPanelView: View {
                                 selectedRules = initialRules
                             }
                             .buttonStyle(.bordered)
+                            .pointingHandCursor()
                             
                             Button("Confirm Apply") {
                                 Task {
@@ -118,6 +120,7 @@ struct RulesPanelView: View {
                             }
                             .buttonStyle(.borderedProminent)
                             .disabled(!canConfirm)
+                            .pointingHandCursor()
                         }
                         .padding()
                         .background(.ultraThinMaterial)
