@@ -14,6 +14,7 @@ struct SidebarView: View {
             HStack {
                 Text("Rules Manager")
                     .font(.headline)
+                    .padding(.vertical, 4)
                 
                 Spacer()
                 
@@ -40,9 +41,7 @@ struct SidebarView: View {
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(.ultraThinMaterial)
-            
-            Divider()
+            .background(.ultraThinMaterial)          
             
             // Sources Path Section
             VStack(alignment: .leading, spacing: 8) {
@@ -105,6 +104,12 @@ struct SidebarView: View {
             .padding(.horizontal)
             .padding(.vertical, 8)
             .background(Color(nsColor: .controlBackgroundColor))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Color(nsColor: .separatorColor), lineWidth: 1)
+            )
+            .cornerRadius(8)
+            .padding(4)
             .contextMenu {
                 if viewModel.sourcesPath != nil {
                     Button("Reveal in Finder") {
@@ -123,9 +128,7 @@ struct SidebarView: View {
                         showingRemoveSourceConfirmation = true
                     }
                 }
-            }
-            
-            Divider()
+            }      
             
             // Projects List
             List(selection: $viewModel.selectedProject) {

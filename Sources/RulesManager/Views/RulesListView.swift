@@ -68,7 +68,7 @@ struct RuleRowView: View {
     let rule: Rule
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Image(systemName: rule.name.hasSuffix(".md") ? "doc.text" : "doc.richtext")
                     .foregroundStyle(.blue)
@@ -102,7 +102,7 @@ struct RuleRowView: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 2)
         .pointingHandCursor()
     }
     

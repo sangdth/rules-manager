@@ -10,7 +10,7 @@ struct ProjectContentView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(project.name)
-                        .font(.title2)
+                        .font(.headline)
                         .fontWeight(.semibold)
                     Text(project.path)
                         .font(.caption)
@@ -19,7 +19,8 @@ struct ProjectContentView: View {
                 
                 Spacer()
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 4)
             .background(.ultraThinMaterial)
             
             Divider()

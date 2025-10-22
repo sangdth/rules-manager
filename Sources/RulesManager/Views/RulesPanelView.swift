@@ -19,7 +19,7 @@ struct RulesPanelView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Available Rules")
-                        .font(.title3)
+                        .font(.headline)
                         .fontWeight(.semibold)
                     
                     if viewModel.rules.isEmpty {
@@ -34,7 +34,8 @@ struct RulesPanelView: View {
                 }
                 Spacer()
             }
-            .padding()
+            .padding(.horizontal)
+            .padding(.vertical, 4)
             .background(.ultraThinMaterial)
             
             Divider()
@@ -185,7 +186,7 @@ struct AvailableRuleRowView: View {
             Image(systemName: "doc.text")
                 .foregroundStyle(.blue)
             
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(rule.name)
                     .font(.body)
                 Text("Modified: \(rule.lastModified, style: .relative) ago")
