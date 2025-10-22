@@ -2,10 +2,11 @@
 
 ## Current Focus
 
-- **Active Task**: Cursor Feedback Improvements
+- **Active Task**: Tab View with JSON State Display
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: Rules Source Management Improvements
+- **Completed**: October 22, 2025
+- **Previous Phase**: Cursor Feedback Improvements
 
 ## Project Overview
 
@@ -74,6 +75,56 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### Tab View with JSON State Display (October 22, 2025)
+
+**Features Implemented:**
+
+1. **TabView in Middle Panel**:
+   - Converted middle panel (ProjectContentView) to use TabView
+   - Two tabs: "Tree" (existing directory tree) and "JSON" (new state viewer)
+   - Default selection is Tree view (tab 0)
+   - Native macOS tab styling with icons and labels
+
+2. **JSON State Viewer**:
+   - New JSONStateView displays core app state as formatted JSON
+   - Shows: projects, rules, selectedProject, selectedDirectory, detectedAppliedRules
+   - Uses monospaced font (.system(.body, design: .monospaced))
+   - Text is selectable/copyable for debugging
+   - Pretty-printed with sorted keys
+   - Graceful error handling for encoding failures
+
+**Technical Implementation:**
+
+1. **JSONStateView.swift (new file)**:
+   - Manually constructs JSON-encodable dictionaries from non-Codable types
+   - Converts DirectoryNode to simplified dict (id, path, name, counts)
+   - Converts DetectedAppliedRule with status handling
+   - Uses JSONSerialization for pretty-printing with sorted keys
+   - ISO8601 date formatting for consistency
+
+2. **ProjectContentView.swift**:
+   - Added @State selectedTab property (default 0)
+   - Wrapped existing content in TabView with selection binding
+   - Tree tab contains existing DirectoryTreeView logic
+   - JSON tab shows new JSONStateView
+   - Preserved all existing functionality (header, navigation title, etc.)
+
+**Files Modified:**
+
+- `Sources/RulesManager/Views/JSONStateView.swift` (created)
+- `Sources/RulesManager/Views/ProjectContentView.swift` (modified)
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Not applicable (UI feature)
+
+**User Experience Improvements:**
+
+- Developer-friendly JSON state inspection
+- Quick debugging without attaching debugger
+- Clear separation between visual tree and raw data
+- Easy state copying for issue reporting
+- No impact on existing tree view functionality
 
 ### Cursor Feedback Improvements (October 22, 2025)
 
