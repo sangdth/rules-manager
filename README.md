@@ -5,6 +5,8 @@
 
 A native macOS application for managing Cursor rules across multiple projects with change tracking and synchronization capabilities.
 
+<img width="1270" height="764" alt="Screenshot 2025-10-22 at 16 40 25" src="https://github.com/user-attachments/assets/60d8e7f0-bff6-43d3-970b-b8330f8e8717" />
+
 ## Features
 
 - **Rules Source Management**: Track `.mdc` rule files from a source directory
