@@ -76,6 +76,21 @@ class MainViewModel {
                 projects = await projectService.getAllProjects()
             }
             
+            // Restore last selections or auto-select first project
+            if let savedProjectId = trackingData.selectedProjectId,
+               let project = projects.first(where: { $0.id == savedProjectId }) {
+                await selectProject(project)
+                
+                // Restore directory selection if saved
+                if let savedPath = trackingData.selectedDirectoryPath,
+                   let directory = findDirectory(at: savedPath, in: directoryTree) {
+                    await selectDirectory(directory)
+                }
+            } else if let firstProject = projects.first {
+                // No saved state, auto-select first project
+                await selectProject(firstProject)
+            }
+            
             isLoading = false
         } catch {
             errorMessage = error.localizedDescription
@@ -142,6 +157,9 @@ class MainViewModel {
             directoryTree = injectApplicationsIntoTree(baseTree, applications: applicationsByPath)
             
             isLoading = false
+            
+            // Save selection state
+            await saveState()
         } catch {
             errorMessage = error.localizedDescription
             isLoading = false
@@ -151,6 +169,9 @@ class MainViewModel {
     /// Select a directory
     func selectDirectory(_ directory: DirectoryNode) async {
         selectedDirectory = directory
+        
+        // Save selection state
+        await saveState()
     }
     
     /// Apply rules to the selected directory
@@ -340,6 +361,18 @@ class MainViewModel {
         )
     }
     
+    /// Find directory in tree by path
+    private func findDirectory(at path: String, in node: DirectoryNode?) -> DirectoryNode? {
+        guard let node = node else { return nil }
+        if node.path == path { return node }
+        for child in node.children {
+            if let found = findDirectory(at: path, in: child) {
+                return found
+            }
+        }
+        return nil
+    }
+    
     private func saveState() async {
         let allApplications = await applicationService.getAllApplications()
         
@@ -347,7 +380,9 @@ class MainViewModel {
             sourcesPath: sourcesPath,
             rules: rules,
             projects: projects,
-            applications: allApplications
+            applications: allApplications,
+            selectedProjectId: selectedProject?.id,
+            selectedDirectoryPath: selectedDirectory?.path
         )
         
         do {

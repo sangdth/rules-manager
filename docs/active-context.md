@@ -2,10 +2,10 @@
 
 ## Current Focus
 
-- **Active Task**: Architecture Redesign - Applied Rules in Directory Tree
+- **Active Task**: App State Persistence
 - **Status**: Complete
 - **Started**: October 22, 2025
-- **Previous Phase**: UI Enhancements Complete
+- **Previous Phase**: Architecture Redesign - Applied Rules in Directory Tree
 
 ## Project Overview
 
@@ -71,6 +71,48 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### App State Persistence (October 22, 2025)
+
+**Feature Implemented:**
+
+- App now remembers last selected project and directory between sessions
+- Auto-selects first project if no saved state exists
+- Middle panel only empty when no projects imported
+
+**Changes Made:**
+
+1. **TrackingData Model Enhancement**:
+   - Added `selectedProjectId: UUID?` to track last selected project
+   - Added `selectedDirectoryPath: String?` to track last selected directory
+   - Updated initializer to support new optional fields
+
+2. **MainViewModel State Management**:
+   - `loadData()`: Restores last selections or auto-selects first project
+   - `selectProject()`: Persists selection to disk after successful load
+   - `selectDirectory()`: Persists directory selection immediately
+   - `saveState()`: Includes current selections in persisted data
+   - Added `findDirectory()` helper to locate directory in tree by path
+
+3. **ContentView Logic Update**:
+   - Changed middle panel condition from `sourcesPath != nil` to `!projects.isEmpty`
+   - Ensures middle panel shows content when projects exist
+   - Only shows EmptySelectionView when no projects are imported
+
+**Files Modified:**
+
+- `Sources/RulesManager/Models/TrackingData.swift`
+- `Sources/RulesManager/ViewModels/MainViewModel.swift`
+- `Sources/RulesManager/Views/ContentView.swift`
+
+**Build Status:** ✅ All type checks pass
+**Test Status:** Not yet tested (UI feature)
+
+**User Experience Improvements:**
+
+- Seamless session continuity - users return to where they left off
+- No empty middle panel confusion when projects exist
+- Automatic selection removes friction for single-project workflows
 
 ### Architecture Redesign - Applied Rules in Directory Tree (October 22, 2025)
 
