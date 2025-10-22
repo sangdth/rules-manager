@@ -2,11 +2,11 @@
 
 ## Current Focus
 
-- **Active Task**: Sync All Feature
+- **Active Task**: README.md Documentation
 - **Status**: Complete
 - **Started**: October 22, 2025
 - **Completed**: October 22, 2025
-- **Previous Phase**: Tab View with JSON State Display
+- **Previous Phase**: Sync All Feature
 
 ## Project Overview
 
@@ -75,6 +75,49 @@ Building a native macOS app in Swift to manage Cursor rules across multiple proj
 10. ⏳ **Phase 9**: Final Quality Checks
 
 ## Recent Work Completed
+
+### README.md Documentation (October 22, 2025)
+
+**Feature Implemented:**
+
+- Created comprehensive README.md at project root
+- Follows GitHub markdown standards and markdownlint rules
+- Includes alpha stage warning at top as requested
+
+**Content Sections:**
+
+1. **Project Overview**: Brief description of the app
+2. **Features**: Complete feature list with all capabilities
+3. **Requirements**: macOS and Swift version requirements
+4. **Installation**: Build instructions from source
+5. **Quick Start**: 4-step getting started guide
+6. **Usage**: Detailed workflows for all major features
+   - Managing rule sources
+   - Working with projects
+   - Applying rules
+   - Synchronizing changes
+   - Viewing state
+7. **Architecture**: Technology stack and design patterns
+8. **Development**: Build, test, and quality commands
+9. **Data Storage**: File locations and persistence
+10. **Testing**: Test coverage and strategy
+11. **Roadmap**: Future enhancements
+12. **Known Limitations**: Current constraints
+
+**Quality Checks:**
+
+- ✅ Markdownlint validation passed
+- ✅ GitHub markdown syntax
+- ✅ Proper header hierarchy
+- ✅ No trailing spaces or multiple blank lines
+- ✅ Code blocks with proper syntax highlighting
+- ✅ Consistent list formatting
+
+**Files Created:**
+
+- `README.md` at project root
+
+**Build Status:** ✅ Markdownlint passes with no errors
 
 ### Sync All Feature (October 22, 2025)
 
